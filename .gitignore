@@ -1,0 +1,30 @@
+# Python virtual environment & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Local model weights & GGUF binaries (too large for GitHub)
+models/
+*.gguf
+*.onnx
+*.bin
+
+# Personal lecture index, logs, and local data
+data/
+*.db
+*.db-*
+*.log
+
+# Build & evaluation artifacts
+dist/
+build/
+*.spec
+eval/eval_report.json
+
+# OS & environment files
+.env
+.DS_Store
+Thumbs.db

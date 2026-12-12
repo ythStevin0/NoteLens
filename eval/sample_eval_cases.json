@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "pertanyaan": "Contoh pertanyaan sesuai materi kuliah Anda (ganti dengan soal nyata)",
+    "file_benar": "contoh_materi.pdf",
+    "halaman_benar": 1,
+    "jawaban_acuan": "Ringkasan jawaban acuan yang diharapkan dari materi.",
+    "kategori": "in_scope",
+    "bahasa": "id"
+  },
+  {
+    "id": 2,
+    "pertanyaan": "Siapa pemenang Piala Dunia FIFA tahun 2022?",
+    "file_benar": "",
+    "halaman_benar": 0,
+    "jawaban_acuan": "Tidak ditemukan di materi.",
+    "kategori": "out_of_scope",
+    "bahasa": "id"
+  }
+]

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteLens — Search &amp; Asisten Belajar Offline</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">NL</div>
+      <div>
+        <div class="brand-name">NoteLens</div>
+        <div class="brand-sub" data-i18n="brandSub">Search &amp; Asisten Belajar Offline</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Navigasi Utama">
+      <button class="nav-btn active" data-tab="home" data-i18n="navHome">Beranda / Indexing</button>
+      <button class="nav-btn" data-tab="search" data-i18n="navSearch">Search</button>
+      <button class="nav-btn" data-tab="qa" data-i18n="navQA">Tanya AI</button>
+      <button class="nav-btn" data-tab="study" data-i18n="navStudy">Belajar</button>
+      <button class="nav-btn" data-tab="settings" data-i18n="navSettings">Pengaturan</button>
+    </nav>
+
+    <div class="topbar-right">
+      <button id="langToggleBtn" class="chip-btn" title="Ganti Bahasa / Switch Language">ID / EN</button>
+      <div id="ramBadge" class="ram-pill" title="Penggunaan RAM Proses">RAM: -- MB</div>
+      <div id="modeBadge" class="mode-badge search-only" role="status" aria-live="polite">
+        <span class="mode-dot"></span>
+        <span id="modeBadgeText">Search-only</span>
+      </div>
+      <button id="modeToggleBtn" class="btn btn-sm btn-outline">Aktifkan AI</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: BERANDA / INDEXING -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="foldersTitle">Folder Materi Kuliah</h2>
+            <span class="muted small" data-i18n="foldersHint">Semua jalur disimpan relatif agar portabel di flashdisk.</span>
+          </div>
+
+          <div class="form-row">
+            <input id="folderPathInput" type="text" placeholder="Contoh: D:\Kuliah\SistemOperasi" class="input grow" />
+            <button id="browseFolderBtn" class="btn btn-outline" data-i18n="browseBtn">Pilih Folder...</button>
+          </div>
+          <div class="form-row">
+            <input id="folderTagInput" type="text" placeholder="Tag Mata Kuliah (opsional, mis. IF301)" class="input grow" />
+            <button id="addFolderBtn" class="btn btn-primary" data-i18n="addFolderBtn">Tambah Folder</button>
+          </div>
+
+          <div id="folderList" class="list-stack mt-12"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="indexStatusTitle">Status &amp; Proses Indexing</h2>
+            <span id="indexDirBadge" class="badge">data/.notelens</span>
+          </div>
+
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-box"><div class="stat-val" id="statDocs">0</div><div class="stat-lbl" data-i18n="statDocs">Dokumen</div></div>
+            <div class="stat-box"><div class="stat-val" id="statPages">0</div><div class="stat-lbl" data-i18n="statPages">Halaman/Slide</div></div>
+            <div class="stat-box"><div class="stat-val" id="statChunks">0</div><div class="stat-lbl" data-i18n="statChunks">Potongan (Chunks)</div></div>
+            <div class="stat-box"><div class="stat-val" id="statVectors">0</div><div class="stat-lbl" data-i18n="statVectors">Vektor Semantik</div></div>
+          </div>
+
+          <div class="form-row mt-12 wrap">
+            <label class="checkbox-label">
+              <input type="checkbox" id="computeEmbeddingsCheck" checked />
+              <span data-i18n="computeEmbeddingsLbl">Buat embedding semantik (Hybrid Search)</span>
+            </label>
+          </div>
+
+          <div class="form-row mt-12">
+            <button id="indexIncBtn" class="btn btn-primary" data-i18n="indexIncBtn">Indeks Perubahan</button>
+            <button id="indexFullBtn" class="btn btn-outline" data-i18n="indexFullBtn">Indeks Ulang Penuh</button>
+          </div>
+
+          <div id="progressWrap" class="progress-wrap hidden">
+            <div class="progress-meta">
+              <span id="progressLabel">Memproses...</span>
+              <span id="progressEta">ETA: --</span>
+            </div>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+            <div id="progressFile" class="muted small truncate"></div>
+          </div>
+
+          <div id="indexSummaryBanner" class="notice hidden mt-12"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h3 data-i18n="docLogTitle">Daftar Dokumen &amp; Log Kegagalan / OCR</h3>
+          <select id="docStatusFilter" class="input input-sm">
+            <option value="">Semua Status</option>
+            <option value="error">Gagal Saja</option>
+            <option value="ok">Berhasil Saja</option>
+          </select>
+        </div>
+        <div id="documentsTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SEARCH -->
+    <section id="tab-search" class="tab-panel">
+      <div class="card">
+        <div class="search-bar-row">
+          <input id="searchInput" type="text" class="input input-lg grow" placeholder='Cari konsep, frasa "tanda kutip", atau operator AND / OR...' />
+          <select id="searchStrategy" class="input">
+            <option value="hybrid">Hybrid (BM25 + Semantik)</option>
+            <option value="keyword">Keyword (BM25)</option>
+            <option value="vector">Semantik Saja</option>
+            <option value="hybrid_rerank">Hybrid + Reranker</option>
+          </select>
+          <button id="searchBtn" class="btn btn-primary" data-i18n="searchBtn">Cari</button>
+        </div>
+
+        <div class="filter-row mt-10">
+          <select id="filterSource" class="input input-sm"><option value="">Semua Folder</option></select>
+          <select id="filterType" class="input input-sm">
+            <option value="">Semua Tipe</option>
+            <option value="pdf">PDF</option>
+            <option value="docx">DOCX</option>
+            <option value="pptx">PPTX</option>
+            <option value="txt">TXT</option>
+            <option value="md">Markdown</option>
+            <option value="image">Gambar (OCR)</option>
+          </select>
+          <input id="filterTag" type="text" class="input input-sm" placeholder="Filter tag matkul..." />
+          <span id="searchLatency" class="muted small ml-auto"></span>
+        </div>
+      </div>
+
+      <div class="search-workspace mt-16">
+        <div class="search-results-col">
+          <div class="subtab-bar">
+            <button class="subtab active" data-searchsub="results" data-i18n="resultsTab">Hasil Pencarian</button>
+            <button class="subtab" data-searchsub="bookmarks" data-i18n="bookmarksTab">Bookmark</button>
+            <button class="subtab" data-searchsub="history" data-i18n="historyTab">Riwayat</button>
+          </div>
+          <div id="searchWarnings" class="notice warning hidden mt-8"></div>
+          <div id="searchResultsList" class="results-stack mt-10"></div>
+          <div id="bookmarksList" class="results-stack mt-10 hidden"></div>
+          <div id="historyList" class="results-stack mt-10 hidden"></div>
+        </div>
+
+        <aside class="preview-col card" id="previewPane">
+          <div class="card-header">
+            <h3 data-i18n="previewTitle">Pratinjau Halaman</h3>
+            <div id="previewActions" class="btn-group"></div>
+          </div>
+          <div id="previewBody" class="preview-body">
+            <p class="muted" data-i18n="previewEmpty">Pilih salah satu hasil pencarian untuk melihat teks halaman atau gambar asli.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: TANYA AI -->
+    <section id="tab-qa" class="tab-panel">
+      <div id="qaLockedBanner" class="notice warning mb-12 hidden">
+        <div>
+          <strong data-i18n="aiLockedTitle">Mode Search-only sedang aktif.</strong>
+          <span data-i18n="aiLockedDesc">Fitur Tanya AI tidak dimuat dan tidak dapat dipanggil sebelum Anda mengonfirmasi izin akademik.</span>
+        </div>
+        <button id="qaUnlockBtn" class="btn btn-sm btn-primary" data-i18n="activateAiBtn">Aktifkan Mode AI</button>
+      </div>
+
+      <div class="qa-workspace">
+        <div class="qa-chat-col card">
+          <div class="card-header">
+            <h2 data-i18n="qaTitle">Tanya-Jawab Bersitasi</h2>
+            <div class="btn-group">
+              <select id="qaLevel" class="input input-sm">
+                <option value="standar">Penjelasan Standar</option>
+                <option value="ringkas">Ringkas</option>
+                <option value="sederhana">Sederhana</option>
+                <option value="mendalam">Mendalam</option>
+              </select>
+              <select id="qaStrategy" class="input input-sm">
+                <option value="hybrid">Hybrid</option>
+                <option value="keyword">Keyword</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="qaMessages" class="qa-messages">
+            <div class="muted small" data-i18n="qaWelcome">Ajukan pertanyaan tentang materi kuliah Anda. Jawaban hanya bersumber dari dokumen terindeks dan disertai nomor sitasi yang dapat diklik.</div>
+          </div>
+
+          <div class="qa-input-bar">
+            <textarea id="qaInput" rows="2" class="input grow" placeholder="Tulis pertanyaan Anda (ID/EN)..."></textarea>
+            <div class="qa-btn-col">
+              <button id="qaSendBtn" class="btn btn-primary" data-i18n="askBtn">Tanya</button>
+              <button id="qaStopBtn" class="btn btn-danger hidden" data-i18n="stopBtn">Batalkan</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="qa-source-col card">
+          <div class="card-header">
+            <h3 data-i18n="sourcePanelTitle">Panel Sumber &amp; Verifikasi</h3>
+          </div>
+          <div id="qaSourcesPanel" class="results-stack">
+            <p class="muted small" data-i18n="sourcePanelEmpty">Klik nomor sitasi [1], [2] pada jawaban untuk memeriksa potongan teks asli dan halaman rujukan.</p>
+          </div>
+          <div id="qaVerifyPanel" class="mt-16"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: BELAJAR -->
+    <section id="tab-study" class="tab-panel">
+      <div id="studyLockedBanner" class="notice warning mb-12 hidden">
+        <div>
+          <strong data-i18n="aiLockedTitle">Mode Search-only sedang aktif.</strong>
+          <span data-i18n="studyLockedDesc">Generator soal, flashcard, dan ringkasan membutuhkan Mode AI aktif.</span>
+        </div>
+        <button id="studyUnlockBtn" class="btn btn-sm btn-primary" data-i18n="activateAiBtn">Aktifkan Mode AI</button>
+      </div>
+
+      <div class="card">
+        <div class="form-row wrap">
+          <select id="studyDocSelect" class="input grow"><option value="">Semua Dokumen Terindeks (Sampel)</option></select>
+          <select id="studyChapterSelect" class="input"><option value="">Semua Bab / Bagian</option></select>
+        </div>
+
+        <div class="subtab-bar mt-12">
+          <button class="subtab active" data-studysub="quiz" data-i18n="quizTab">Generator Soal Latihan</button>
+          <button class="subtab" data-studysub="flashcards" data-i18n="flashcardsTab">Flashcard &amp; Anki</button>
+          <button class="subtab" data-studysub="summary" data-i18n="summaryTab">Ringkasan Bab / File</button>
+        </div>
+
+        <!-- Quiz -->
+        <div id="study-quiz" class="study-panel active mt-12">
+          <div class="form-row">
+            <label class="small">Pilihan Ganda: <input id="quizMcqCount" type="number" min="0" max="10" value="3" class="input input-xs" /></label>
+            <label class="small">Esai Singkat: <input id="quizEssayCount" type="number" min="0" max="10" value="2" class="input input-xs" /></label>
+            <button id="genQuizBtn" class="btn btn-primary" data-i18n="genQuizBtn">Buat Latihan Soal</button>
+          </div>
+          <div id="quizOutput" class="results-stack mt-12"></div>
+        </div>
+
+        <!-- Flashcards -->
+        <div id="study-flashcards" class="study-panel mt-12 hidden">
+          <div class="form-row">
+            <label class="small">Jumlah Kartu: <input id="flashcardCount" type="number" min="2" max="20" value="8" class="input input-xs" /></label>
+            <button id="genFlashcardsBtn" class="btn btn-primary" data-i18n="genFlashcardsBtn">Buat Flashcard</button>
+            <button id="exportAnkiBtn" class="btn btn-outline hidden" data-i18n="exportAnkiBtn">Ekspor CSV (Anki)</button>
+          </div>
+          <div id="flashcardsOutput" class="cards-grid mt-12"></div>
+        </div>
+
+        <!-- Summary -->
+        <div id="study-summary" class="study-panel mt-12 hidden">
+          <div class="form-row">
+            <select id="summaryLevel" class="input">
+              <option value="ringkas">Ringkas (Poin Inti)</option>
+              <option value="sederhana">Sederhana (Pemula)</option>
+              <option value="mendalam">Mendalam (Lengkap)</option>
+            </select>
+            <button id="genSummaryBtn" class="btn btn-primary" data-i18n="genSummaryBtn">Buat Ringkasan</button>
+          </div>
+          <div id="summaryOutput" class="mt-12"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PENGATURAN -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-two">
+        <div class="card">
+          <h2 data-i18n="llmSettingsTitle">Backend LLM Lokal (OpenAI-Compatible)</h2>
+          <div class="btn-group mt-8 wrap">
+            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:11434/v1" data-model="qwen2.5:3b">Ollama</button>
+            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:8080/v1" data-model="qwen2.5-3b-instruct">llama.cpp / llamafile</button>
+            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:1234/v1" data-model="qwen2.5-3b-instruct">LM Studio</button>
+            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:5001/v1" data-model="local-model">KoboldCpp</button>
+          </div>
+
+          <div class="field-grid mt-12">
+            <label>Base URL<input id="cfgLlmUrl" type="text" class="input" /></label>
+            <label>Nama Model LLM<input id="cfgLlmModel" type="text" class="input" /></label>
+            <label>Temperature (0 - 1)<input id="cfgTemp" type="number" step="0.05" min="0" max="1" class="input" /></label>
+            <label>Max Tokens<input id="cfgMaxTokens" type="number" step="64" min="128" max="4096" class="input" /></label>
+          </div>
+          <div class="form-row mt-10 wrap">
+            <label class="checkbox-label"><input type="checkbox" id="cfgQueryRewrite" /> Query Rewriting (FR-22)</label>
+            <label class="checkbox-label"><input type="checkbox" id="cfgVerifyClaims" /> Verifikasi Klaim Otomatis (FR-26)</label>
+          </div>
+          <div class="form-row mt-12">
+            <button id="testLlmBtn" class="btn btn-outline">Uji Koneksi LLM</button>
+            <span id="llmTestStatus" class="small muted"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="retrievalSettingsTitle">Retrieval, Embedding, OCR &amp; Mode</h2>
+          <div class="field-grid mt-12">
+            <label>Model Embedding
+              <select id="cfgEmbeddingModel" class="input"></select>
+            </label>
+            <label>Model Reranker
+              <select id="cfgRerankerModel" class="input"></select>
+            </label>
+            <label>Ambang Relevansi (min_score)
+              <input id="cfgMinScore" type="number" step="0.05" min="0" max="1" class="input" />
+            </label>
+            <label>Jumlah Konteks (top-k)
+              <input id="cfgFinalK" type="number" min="1" max="20" class="input" />
+            </label>
+            <label>Bahasa OCR (Tesseract)
+              <input id="cfgOcrLangs" type="text" class="input" />
+            </label>
+            <label>Bahasa Antarmuka
+              <select id="cfgUiLang" class="input">
+                <option value="id">Indonesia</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row mt-10 wrap">
+            <label class="checkbox-label"><input type="checkbox" id="cfgRerankerEnabled" /> Aktifkan Reranker Cross-Encoder</label>
+            <label class="checkbox-label"><input type="checkbox" id="cfgOcrEnabled" /> Aktifkan OCR</label>
+            <label class="checkbox-label"><input type="checkbox" id="cfgColocateIndex" /> Simpan indeks di dalam folder materi pertama (.notelens)</label>
+          </div>
+
+          <div id="ocrStatusInfo" class="notice mt-10 small"></div>
+
+          <div class="form-row mt-12 wrap">
+            <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="saveSettingsBtn">Simpan Pengaturan</button>
+            <button id="unloadModelsBtn" class="btn btn-outline">Lepas Model dari RAM</button>
+            <button id="forceSearchOnlyBtn" class="btn btn-danger">Kembali ke Search-only</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACADEMIC INTEGRITY MODAL (Section 5 & FR-41) -->
+  <div id="aiConsentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h2 id="modalTitle" data-i18n="modalTitle">Konfirmasi Integritas Akademik</h2>
+      <p class="mt-8" data-i18n="modalBody">
+        Mode Search-only adalah mode default NoteLens dan tidak memanggil AI generatif sama sekali.
+        Sebelum mengaktifkan Mode AI, pastikan penggunaan AI diizinkan oleh dosen atau aturan ujian yang berlaku.
+      </p>
+      <div class="notice warning mt-10 small" data-i18n="modalPolicy">
+        NoteLens tidak menyediakan mode tersembunyi atau penyamaran. Status "AI Aktif" akan selalu terlihat di pojok atas layar dan dapat dimatikan kapan saja dengan satu klik.
+      </div>
+      <label class="checkbox-label mt-12">
+        <input type="checkbox" id="aiConsentCheck" />
+        <span data-i18n="modalCheck">Saya memahami dan memastikan penggunaan AI diizinkan di tempat dan waktu ini.</span>
+      </label>
+      <div class="form-row mt-16 end">
+        <button id="aiCancelBtn" class="btn btn-outline" data-i18n="cancelBtn">Tetap Search-only</button>
+        <button id="aiConfirmBtn" class="btn btn-primary" disabled data-i18n="confirmAiBtn">Aktifkan Mode AI</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

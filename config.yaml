@@ -1,0 +1,50 @@
+llm:
+  base_url: http://127.0.0.1:8080/v1
+  api_key: local-not-needed
+  model: qwen2.5:3b
+  temperature: 0.1
+  max_tokens: 1024
+  timeout_seconds: 120
+  query_rewriting: false
+  verify_claims: true
+embedding:
+  provider: fastembed
+  model: intfloat/multilingual-e5-large
+  cache_dir: models/embeddings
+  batch_size: 32
+reranker:
+  enabled: false
+  provider: fastembed
+  model: BAAI/bge-reranker-v2-m3-int8
+  cache_dir: models/reranker
+  top_n: 6
+retrieval:
+  bm25_k: 30
+  vector_k: 30
+  rrf_k: 60
+  final_k: 6
+  min_score: 0.35
+chunking:
+  min_tokens: 180
+  target_tokens: 340
+  max_tokens: 500
+  overlap_ratio: 0.12
+ocr:
+  enabled: true
+  languages: ind+eng
+  min_text_chars_per_page: 40
+  dpi: 200
+  tesseract_cmd: ''
+storage:
+  index_dir: data/.notelens
+  colocate_with_first_folder: false
+  models_dir: models
+mode:
+  default: search_only
+ui:
+  host: 127.0.0.1
+  port: 8765
+  language: id
+folders:
+- path: ../../semester_5/Alat&Teknik_Pemrograman
+  tag_matkul: ''
