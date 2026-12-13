@@ -7,6 +7,8 @@
       navQA: "Tanya AI",
       navStudy: "Belajar",
       navSettings: "Pengaturan",
+      homeHeading: "Manajemen Materi & Indeks",
+      homeSubheading: "Tambahkan folder materi kuliah lokal atau flashdisk untuk pencarian cepat dan AI bersitasi.",
       searchOnly: "Search-only",
       aiActive: "AI Aktif",
       activateAiBtn: "Aktifkan AI",
@@ -18,8 +20,8 @@
       indexStatusTitle: "Status & Proses Indexing",
       statDocs: "Dokumen",
       statPages: "Halaman/Slide",
-      statChunks: "Potongan (Chunks)",
-      statVectors: "Vektor Semantik",
+      statChunks: "Potongan",
+      statVectors: "Vektor",
       computeEmbeddingsLbl: "Buat embedding semantik (Hybrid Search)",
       indexIncBtn: "Indeks Perubahan",
       indexFullBtn: "Indeks Ulang Penuh",
@@ -63,6 +65,8 @@
       navQA: "Ask AI",
       navStudy: "Study",
       navSettings: "Settings",
+      homeHeading: "Materials & Index Workspace",
+      homeSubheading: "Add local or USB lecture folders for fast hybrid search and cited local AI assistance.",
       searchOnly: "Search-only",
       aiActive: "AI Active",
       activateAiBtn: "Enable AI",
@@ -75,7 +79,7 @@
       statDocs: "Documents",
       statPages: "Pages/Slides",
       statChunks: "Chunks",
-      statVectors: "Semantic Vectors",
+      statVectors: "Vectors",
       computeEmbeddingsLbl: "Compute semantic embeddings (Hybrid Search)",
       indexIncBtn: "Index Changes",
       indexFullBtn: "Full Re-index",
@@ -134,6 +138,52 @@
       .replace(/"/g, "&quot;");
   }
 
+  function showToast(message, variant = "default") {
+    const stack = $("toastStack");
+    if (!stack) return;
+    const item = document.createElement("div");
+    item.className = `toast ${variant}`;
+    item.textContent = message;
+    stack.appendChild(item);
+    setTimeout(() => {
+      item.remove();
+    }, 3400);
+  }
+
+  function openMobileDrawer() {
+    $("mobileNavBackdrop").classList.remove("hidden");
+    $("mobileNavDrawer").classList.remove("hidden");
+    $("mobileMenuBtn")?.setAttribute("aria-expanded", "true");
+  }
+
+  function closeMobileDrawer() {
+    $("mobileNavBackdrop")?.classList.add("hidden");
+    $("mobileNavDrawer")?.classList.add("hidden");
+    $("mobileMenuBtn")?.setAttribute("aria-expanded", "false");
+  }
+
+  function activateTab(tabName) {
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      p.classList.toggle("active", p.id === `tab-${tabName}`);
+    });
+    closeMobileDrawer();
+  }
+
+  function applyTheme(theme) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolved);
+    localStorage.setItem("notelens-theme", resolved);
+    $("themeIconSun").classList.toggle("hidden", resolved === "light");
+    $("themeIconMoon").classList.toggle("hidden", resolved === "dark");
+    const mobileThemeBtn = $("mobileThemeToggleBtn");
+    if (mobileThemeBtn) {
+      mobileThemeBtn.textContent = resolved === "dark" ? "Tema: Gelap" : "Tema: Terang";
+    }
+  }
+
   async function api(url, opts = {}) {
     const res = await fetch(url, {
       headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
@@ -170,6 +220,10 @@
     badge.classList.toggle("search-only", !isAi);
     badgeText.textContent = isAi ? dict.aiActive : dict.searchOnly;
     toggleBtn.textContent = isAi ? dict.deactivateAiBtn : dict.activateAiBtn;
+    const mobileToggle = $("mobileModeToggleBtn");
+    if (mobileToggle) {
+      mobileToggle.textContent = isAi ? dict.deactivateAiBtn : dict.activateAiBtn;
+    }
 
     $("qaLockedBanner").classList.toggle("hidden", isAi);
     $("studyLockedBanner").classList.toggle("hidden", isAi);
@@ -194,6 +248,8 @@
     state.mode = status.mode;
     state.lang = status.language || state.lang;
     $("ramBadge").textContent = `RAM: ${status.ram_rss_mb} MB`;
+    const mobileRam = $("mobileRamBadge");
+    if (mobileRam) mobileRam.textContent = `RAM: ${status.ram_rss_mb} MB`;
 
     const idx = status.index;
     $("statDocs").textContent = idx.indexed_documents;
@@ -206,7 +262,7 @@
     $("ocrStatusInfo").textContent = ocr.available
       ? `OCR Ready (${ocr.tesseract_cmd}) — Bahasa: ${(ocr.languages || []).join(", ")}`
       : ocr.message;
-    $("ocrStatusInfo").className = `notice small mt-10 ${ocr.available ? "" : "warning"}`;
+    $("ocrStatusInfo").className = `alert small mt-12 ${ocr.available ? "" : "alert-warning"}`;
 
     applyI18n();
   }
@@ -218,7 +274,7 @@
     filterSel.innerHTML = `<option value="">Semua Folder</option>`;
 
     if (!folders.length) {
-      list.innerHTML = `<div class="muted small">Belum ada folder materi ditambahkan.</div>`;
+      list.innerHTML = `<div class="empty-state compact"><div class="muted small">Belum ada folder materi ditambahkan.</div></div>`;
       return;
     }
 
@@ -228,11 +284,11 @@
       <div class="folder-item">
         <div class="result-header">
           <div>
-            <div class="result-title">${esc(f.name)} ${f.tag_matkul ? `<span class="badge">${esc(f.tag_matkul)}</span>` : ""}</div>
-            <div class="muted small">${esc(f.resolved_path)}</div>
-            <div class="muted small">Portabel: ${esc(f.portable_path)} · ${f.detected_count ?? 0} terdeteksi · ${f.ok_count || 0} file ok, ${f.error_count || 0} gagal, ${f.total_pages || 0} hal.</div>
+            <div class="result-title">${esc(f.name)} ${f.tag_matkul ? `<span class="badge badge-secondary">${esc(f.tag_matkul)}</span>` : ""}</div>
+            <div class="muted small mono">${esc(f.resolved_path)}</div>
+            <div class="muted small tabular mt-6">Portabel: ${esc(f.portable_path)} · ${f.detected_count ?? 0} terdeteksi · ${f.ok_count || 0} file ok, ${f.error_count || 0} gagal, ${f.total_pages || 0} hal.</div>
           </div>
-          <button class="btn btn-sm btn-outline remove-folder-btn" data-id="${f.id}">Hapus</button>
+          <button class="btn btn-xs btn-outline remove-folder-btn" data-id="${f.id}">Hapus</button>
         </div>
       </div>`
       )
@@ -251,6 +307,7 @@
         await refreshFolders();
         await refreshDocuments();
         await refreshStatus();
+        showToast("Folder dihapus dari indeks.");
       });
     });
   }
@@ -274,7 +331,7 @@
     studySelect.value = prevStudyDoc;
 
     if (!documents.length) {
-      $("documentsTableWrap").innerHTML = `<p class="muted small">Belum ada dokumen terindeks.</p>`;
+      $("documentsTableWrap").innerHTML = `<div class="empty-state compact"><p class="muted small">Belum ada dokumen terindeks.</p></div>`;
       return;
     }
 
@@ -292,8 +349,8 @@
         return `
           <tr>
             <td><strong>${esc(d.path_relatif)}</strong></td>
-            <td>${esc(d.tipe.toUpperCase())}</td>
-            <td>${d.jumlah_halaman}</td>
+            <td class="mono">${esc(d.tipe.toUpperCase())}</td>
+            <td class="tabular">${d.jumlah_halaman}</td>
             <td>${badge}</td>
             <td class="small muted">${note}</td>
           </tr>`;
@@ -325,7 +382,7 @@
       state.pollTimer = null;
       const s = prog.summary || {};
       $("indexSummaryBanner").classList.remove("hidden");
-      $("indexSummaryBanner").className = "notice mt-12";
+      $("indexSummaryBanner").className = "alert mt-12";
       $("indexSummaryBanner").textContent =
         `Selesai dalam ${s.elapsed_seconds || 0}s (${s.pages_per_minute || 0} hal/menit): ` +
         `${s.indexed_files || 0} baru/diubah, ${s.skipped_unchanged || 0} dilewati, ` +
@@ -333,12 +390,14 @@
       await refreshStatus();
       await refreshFolders();
       await refreshDocuments();
+      showToast("Indexing selesai.", "success");
     } else if (prog.status === "error") {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
       $("indexSummaryBanner").classList.remove("hidden");
-      $("indexSummaryBanner").className = "notice error mt-12";
+      $("indexSummaryBanner").className = "alert alert-error mt-12";
       $("indexSummaryBanner").textContent = `Indexing gagal: ${prog.error}`;
+      showToast(`Indexing gagal: ${prog.error}`, "error");
     }
   }
 
@@ -386,7 +445,7 @@
 
     const list = $("searchResultsList");
     if (!data.results.length) {
-      list.innerHTML = `<div class="card muted">Tidak ditemukan hasil yang cocok untuk "${esc(query)}".</div>`;
+      list.innerHTML = `<div class="empty-state compact">Tidak ditemukan hasil yang cocok untuk "${esc(query)}".</div>`;
       return;
     }
 
@@ -396,16 +455,19 @@
       <div class="result-card" data-doc="${r.document_id}" data-page="${r.page}">
         <div class="result-header">
           <div>
-            <div class="result-title">${esc(r.file)} <span class="badge">${r.file_type === "pptx" ? "Slide" : "Hal."} ${r.page}</span></div>
+            <div class="result-title">
+              <span>${esc(r.file)}</span>
+              <span class="badge badge-secondary tabular">${r.file_type === "pptx" ? "Slide" : "Hal."} ${r.page}</span>
+            </div>
             <div class="muted small">${esc(r.chapter_title || r.path_relatif)} ${r.tag_matkul ? `· ${esc(r.tag_matkul)}` : ""}</div>
           </div>
-          <span class="badge ok">Skor ${r.score.toFixed(2)}</span>
+          <span class="badge ok tabular">Skor ${r.score.toFixed(2)}</span>
         </div>
         <div class="result-snippet">${r.snippet}</div>
         <div class="result-actions">
-          <button class="btn btn-sm btn-outline preview-btn" data-doc="${r.document_id}" data-page="${r.page}">Pratinjau</button>
-          <a class="btn btn-sm btn-outline" href="/api/documents/${r.document_id}/file#page=${r.page}" target="_blank" rel="noopener">Buka File (Hal. ${r.page})</a>
-          <button class="btn btn-sm btn-outline bookmark-btn" data-chunk="${r.chunk_id}">★ Bookmark</button>
+          <button class="btn btn-xs btn-outline preview-btn" data-doc="${r.document_id}" data-page="${r.page}">Pratinjau</button>
+          <a class="btn btn-xs btn-outline" href="/api/documents/${r.document_id}/file#page=${r.page}" target="_blank" rel="noopener">Buka File (Hal. ${r.page})</a>
+          <button class="btn btn-xs btn-outline bookmark-btn" data-chunk="${r.chunk_id}">Bookmark</button>
           ${r.ocr_low_quality ? `<span class="badge warn">OCR Kualitas Rendah</span>` : ""}
         </div>
       </div>`
@@ -413,7 +475,11 @@
       .join("");
 
     list.querySelectorAll(".preview-btn").forEach((btn) => {
-      btn.addEventListener("click", () => loadPreview(Number(btn.dataset.doc), Number(btn.dataset.page)));
+      btn.addEventListener("click", () => {
+        list.querySelectorAll(".result-card").forEach((c) => c.classList.remove("active"));
+        btn.closest(".result-card")?.classList.add("active");
+        loadPreview(Number(btn.dataset.doc), Number(btn.dataset.page));
+      });
     });
     list.querySelectorAll(".bookmark-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -421,7 +487,8 @@
           method: "POST",
           body: JSON.stringify({ chunk_id: Number(btn.dataset.chunk), catatan: "" })
         });
-        btn.textContent = "★ Tersimpan";
+        btn.textContent = "Tersimpan";
+        showToast("Potongan teks disimpan ke bookmark.", "success");
       });
     });
 
@@ -432,13 +499,13 @@
     const data = await api(`/api/documents/${docId}/preview?page=${page}`);
     const doc = data.document;
     $("previewActions").innerHTML = `
-      <a class="btn btn-sm btn-outline" href="/api/documents/${doc.id}/file#page=${page}" target="_blank" rel="noopener">Buka di Tab</a>
-      <button class="btn btn-sm btn-outline" id="osOpenDocBtn">Aplikasi Sistem</button>`;
+      <a class="btn btn-xs btn-outline" href="/api/documents/${doc.id}/file#page=${page}" target="_blank" rel="noopener">Buka di Tab</a>
+      <button class="btn btn-xs btn-outline" id="osOpenDocBtn">Aplikasi Sistem</button>`;
     $("osOpenDocBtn").addEventListener("click", () => api(`/api/documents/${doc.id}/open`, { method: "POST" }));
 
     const textHtml = data.chunks
       .map((c) => {
-        const ocrWarn = c.ocr_low_quality ? `<div class="notice warning small mb-12">Kualitas OCR rendah pada halaman ini. Periksa gambar asli di atas.</div>` : "";
+        const ocrWarn = c.ocr_low_quality ? `<div class="alert alert-warning small mb-12">Kualitas OCR rendah pada halaman ini. Periksa gambar asli di atas.</div>` : "";
         return `${ocrWarn}<div class="preview-text">${esc(c.teks)}</div>`;
       })
       .join("");
@@ -448,7 +515,7 @@
       : "";
 
     $("previewBody").innerHTML = `
-      <div class="small muted mb-12"><strong>${esc(doc.path_relatif)}</strong> · Halaman ${page} / ${doc.jumlah_halaman}</div>
+      <div class="small muted mb-12 mono"><strong>${esc(doc.path_relatif)}</strong> · Halaman ${page} / ${doc.jumlah_halaman}</div>
       ${imgHtml}
       ${textHtml || `<p class="muted small">Tidak ada teks pada halaman ini.</p>`}`;
   }
@@ -468,7 +535,7 @@
     const { bookmarks } = await api("/api/bookmarks");
     const box = $("bookmarksList");
     if (!bookmarks.length) {
-      box.innerHTML = `<div class="card muted">Belum ada bookmark.</div>`;
+      box.innerHTML = `<div class="empty-state compact">Belum ada bookmark.</div>`;
       return;
     }
     box.innerHTML = bookmarks
@@ -476,8 +543,8 @@
         (b) => `
       <div class="result-card">
         <div class="result-header">
-          <strong>${esc(b.path_relatif)} (Hal. ${b.halaman})</strong>
-          <button class="btn btn-sm btn-outline del-bm-btn" data-id="${b.id}">Hapus</button>
+          <strong class="result-title">${esc(b.path_relatif)} <span class="badge badge-secondary">Hal. ${b.halaman}</span></strong>
+          <button class="btn btn-xs btn-outline del-bm-btn" data-id="${b.id}">Hapus</button>
         </div>
         <div class="result-snippet mt-8">${esc(b.teks.slice(0, 260))}...</div>
       </div>`
@@ -495,11 +562,11 @@
     const { history } = await api("/api/history");
     const box = $("historyList");
     if (!history.length) {
-      box.innerHTML = `<div class="card muted">Riwayat pencarian masih kosong.</div>`;
+      box.innerHTML = `<div class="empty-state compact">Riwayat pencarian masih kosong.</div>`;
       return;
     }
     box.innerHTML = `
-      <div class="form-row end"><button id="clearHistBtn" class="btn btn-sm btn-outline">Hapus Riwayat</button></div>
+      <div class="form-row end"><button id="clearHistBtn" class="btn btn-xs btn-outline">Hapus Riwayat</button></div>
       ${history
         .map(
           (h) => `
@@ -508,7 +575,7 @@
             <strong>${esc(h.query)}</strong>
             <div class="muted small">${esc(h.mode)} · ${h.result_count} hasil</div>
           </div>
-          <button class="btn btn-sm btn-outline rerun-hist-btn" data-q="${esc(h.query)}">Cari Ulang</button>
+          <button class="btn btn-xs btn-outline rerun-hist-btn" data-q="${esc(h.query)}">Cari Ulang</button>
         </div>`
         )
         .join("")}`;
@@ -527,11 +594,10 @@
   function renderAnswerWithCitations(text) {
     const escaped = esc(text).replace(/\n/g, "<br>");
     return escaped.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (match, group) => {
-      const pills = group
+      return group
         .split(",")
         .map((n) => `<button type="button" class="cit-pill" data-cit="${n.trim()}">[${n.trim()}]</button>`)
         .join("");
-      return pills;
     });
   }
 
@@ -547,8 +613,8 @@
         (s) => `
       <div class="result-card ${highlightIndex === s.index ? "active" : ""}" id="src-card-${s.index}">
         <div class="result-header">
-          <strong>[${s.index}] ${esc(s.file)} (${esc(s.location_label)})</strong>
-          <span class="badge">${Number(s.score).toFixed(2)}</span>
+          <strong class="result-title">[${s.index}] ${esc(s.file)} <span class="badge badge-secondary">${esc(s.location_label)}</span></strong>
+          <span class="badge badge-outline tabular">${Number(s.score).toFixed(2)}</span>
         </div>
         <div class="muted small">${esc(s.chapter_title || s.path_relatif)}</div>
         <div class="preview-text mt-8">${esc(s.text)}</div>
@@ -571,7 +637,7 @@
         return `<div class="small mt-8"><span class="badge ${cls}">${lbl}</span> ${esc(c.sentence)}</div>`;
       })
       .join("");
-    box.innerHTML = `<div class="card-header"><h4>Verifikasi Klaim (${pct}%)</h4></div>${items}`;
+    box.innerHTML = `<div class="separator my-14"></div><div class="card-header"><h4 class="card-title">Verifikasi Klaim (${pct}%)</h4></div>${items}`;
   }
 
   async function askAI() {
@@ -583,6 +649,9 @@
     if (!question) return;
 
     const messagesBox = $("qaMessages");
+    const emptyState = messagesBox.querySelector(".empty-state");
+    if (emptyState) emptyState.remove();
+
     const userMsg = document.createElement("div");
     userMsg.className = "msg user";
     userMsg.textContent = question;
@@ -648,7 +717,7 @@
             botMsg.innerHTML = renderAnswerWithCitations(accumulated);
             messagesBox.scrollTop = messagesBox.scrollHeight;
           } else if (evName === "error") {
-            botMsg.innerHTML = `<div class="notice error">${esc(payload.detail)}</div>`;
+            botMsg.innerHTML = `<div class="alert alert-error">${esc(payload.detail)}</div>`;
           } else if (evName === "done") {
             botMsg.innerHTML = renderAnswerWithCitations(payload.answer || accumulated);
             botMsg.querySelectorAll(".cit-pill").forEach((pill) => {
@@ -667,7 +736,7 @@
       if (err.name === "AbortError") {
         botMsg.innerHTML = renderAnswerWithCitations(accumulated) + `<div class="muted small mt-8">[Generasi dibatalkan oleh pengguna]</div>`;
       } else {
-        botMsg.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+        botMsg.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
       }
     } finally {
       state.qaAbortController = null;
@@ -692,7 +761,7 @@
 
   async function runQuizGenerator() {
     const out = $("quizOutput");
-    out.innerHTML = `<div class="muted">Menyusun soal latihan dari materi...</div>`;
+    out.innerHTML = `<div class="muted small">Menyusun soal latihan dari materi...</div>`;
     try {
       const data = await api("/api/study/quiz", {
         method: "POST",
@@ -704,7 +773,7 @@
         })
       });
       if (!data.questions.length) {
-        out.innerHTML = `<div class="muted">Tidak ada soal dihasilkan.</div>`;
+        out.innerHTML = `<div class="empty-state compact">Tidak ada soal dihasilkan.</div>`;
         return;
       }
       out.innerHTML = data.questions
@@ -712,13 +781,13 @@
           (q, idx) => `
         <div class="result-card">
           <div class="result-header">
-            <strong>Soal ${idx + 1} (${q.type === "mcq" ? "Pilihan Ganda" : "Esai Singkat"})</strong>
-            <span class="badge">${esc(q.citation)}</span>
+            <strong>Soal ${idx + 1} · ${q.type === "mcq" ? "Pilihan Ganda" : "Esai Singkat"}</strong>
+            <span class="badge badge-secondary">${esc(q.citation)}</span>
           </div>
           <div class="mt-8">${esc(q.question)}</div>
           ${q.options && q.options.length ? `<ul class="small">${q.options.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>` : ""}
           <details class="mt-8">
-            <summary class="small" style="cursor:pointer;font-weight:600;color:var(--primary)">Lihat Kunci Jawaban &amp; Pembahasan</summary>
+            <summary class="small" style="cursor:pointer;font-weight:600">Lihat Kunci Jawaban &amp; Pembahasan</summary>
             <div class="mt-8 small"><strong>Jawaban:</strong> ${esc(q.answer)}</div>
             <div class="small muted">${esc(q.explanation)}</div>
           </details>
@@ -726,13 +795,13 @@
         )
         .join("");
     } catch (err) {
-      out.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
     }
   }
 
   async function runFlashcardGenerator() {
     const out = $("flashcardsOutput");
-    out.innerHTML = `<div class="muted">Mengekstrak istilah &amp; definisi...</div>`;
+    out.innerHTML = `<div class="muted small">Mengekstrak istilah &amp; definisi...</div>`;
     $("exportAnkiBtn").classList.add("hidden");
     try {
       const data = await api("/api/study/flashcards", {
@@ -745,7 +814,7 @@
       });
       state.currentFlashcards = data.flashcards || [];
       if (!state.currentFlashcards.length) {
-        out.innerHTML = `<div class="muted">Tidak ada flashcard dihasilkan.</div>`;
+        out.innerHTML = `<div class="empty-state compact">Tidak ada flashcard dihasilkan.</div>`;
         return;
       }
       $("exportAnkiBtn").classList.remove("hidden");
@@ -767,7 +836,7 @@
         });
       });
     } catch (err) {
-      out.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
     }
   }
 
@@ -784,11 +853,12 @@
     a.download = "notelens_anki_flashcards.csv";
     a.click();
     URL.revokeObjectURL(url);
+    showToast("CSV Anki berhasil diekspor.", "success");
   }
 
   async function runSummaryGenerator() {
     const out = $("summaryOutput");
-    out.innerHTML = `<div class="muted">Menyusun ringkasan bersitasi...</div>`;
+    out.innerHTML = `<div class="muted small">Menyusun ringkasan bersitasi...</div>`;
     try {
       const data = await api("/api/study/summary", {
         method: "POST",
@@ -805,7 +875,7 @@
         <div class="preview-text">${esc(data.summary)}</div>
         <div class="mt-10">${sourcesHtml}</div>`;
     } catch (err) {
-      out.innerHTML = `<div class="notice error">${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
     }
   }
 
@@ -875,17 +945,26 @@
     await refreshStatus();
     await refreshFolders();
     await refreshDocuments();
-    alert("Pengaturan disimpan.");
+    showToast("Pengaturan berhasil disimpan.", "success");
   }
 
   function bindEvents() {
+    const toggleTheme = () => {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(current === "dark" ? "light" : "dark");
+    };
+    $("themeToggleBtn").addEventListener("click", toggleTheme);
+    $("mobileThemeToggleBtn")?.addEventListener("click", toggleTheme);
+
+    $("mobileMenuBtn")?.addEventListener("click", openMobileDrawer);
+    $("mobileMenuCloseBtn")?.addEventListener("click", closeMobileDrawer);
+    $("mobileNavBackdrop")?.addEventListener("click", closeMobileDrawer);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMobileDrawer();
+    });
+
     document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        $(`tab-${btn.dataset.tab}`).classList.add("active");
-      });
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
     });
 
     document.querySelectorAll("[data-searchsub]").forEach((btn) => {
@@ -901,22 +980,28 @@
       });
     });
 
-    $("langToggleBtn").addEventListener("click", async () => {
+    const toggleLang = async () => {
       const next = state.lang === "id" ? "en" : "id";
       await api("/api/config", { method: "PUT", body: JSON.stringify({ ui: { language: next } }) });
       state.lang = next;
       $("cfgUiLang").value = next;
       applyI18n();
-    });
+    };
+    $("langToggleBtn").addEventListener("click", toggleLang);
+    $("mobileLangToggleBtn")?.addEventListener("click", toggleLang);
 
-    $("modeToggleBtn").addEventListener("click", async () => {
+    const toggleMode = async () => {
+      closeMobileDrawer();
       if (state.mode === "ai_active") {
         await api("/api/mode/deactivate", { method: "POST" });
         await refreshStatus();
+        showToast("Mode AI dimatikan. Kembali ke Search-only.");
       } else {
         openAiModal();
       }
-    });
+    };
+    $("modeToggleBtn").addEventListener("click", toggleMode);
+    $("mobileModeToggleBtn")?.addEventListener("click", toggleMode);
 
     $("qaUnlockBtn").addEventListener("click", openAiModal);
     $("studyUnlockBtn").addEventListener("click", openAiModal);
@@ -928,12 +1013,13 @@
       await api("/api/mode/activate", { method: "POST", body: JSON.stringify({ confirmed: true }) });
       closeAiModal();
       await refreshStatus();
+      showToast("Mode AI aktif.", "success");
     });
 
     $("browseFolderBtn").addEventListener("click", async () => {
       const res = await api("/api/folders/browse", { method: "POST" });
       if (res.path) $("folderPathInput").value = res.path;
-      else if (res.error) alert(res.error);
+      else if (res.error) showToast(res.error, "error");
     });
 
     $("addFolderBtn").addEventListener("click", async () => {
@@ -949,7 +1035,7 @@
         await refreshFolders();
         await startIndexing(false);
       } catch (err) {
-        alert(err.message);
+        showToast(err.message, "error");
       }
     });
 
@@ -981,6 +1067,7 @@
       btn.addEventListener("click", () => {
         $("cfgLlmUrl").value = btn.dataset.url;
         $("cfgLlmModel").value = btn.dataset.model;
+        showToast(`Preset ${btn.textContent} dipilih. Klik Simpan Pengaturan.`);
       });
     });
 
@@ -1005,14 +1092,17 @@
     $("unloadModelsBtn").addEventListener("click", async () => {
       await api("/api/models/unload", { method: "POST" });
       await refreshStatus();
+      showToast("Model dilepas dari RAM.");
     });
     $("forceSearchOnlyBtn").addEventListener("click", async () => {
       await api("/api/mode/deactivate", { method: "POST" });
       await refreshStatus();
+      showToast("Kembali ke Mode Search-only.");
     });
   }
 
   async function init() {
+    applyTheme(localStorage.getItem("notelens-theme") || "light");
     bindEvents();
     await loadSettingsForm();
     await refreshStatus();

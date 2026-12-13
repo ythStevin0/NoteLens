@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,71 +8,160 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo" aria-hidden="true">NL</div>
-      <div>
-        <div class="brand-name">NoteLens</div>
-        <div class="brand-sub" data-i18n="brandSub">Search &amp; Asisten Belajar Offline</div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">NoteLens</div>
+          <div class="brand-sub" data-i18n="brandSub">Search &amp; Asisten Belajar Offline</div>
+        </div>
       </div>
-    </div>
 
-    <nav class="nav-tabs" aria-label="Navigasi Utama">
-      <button class="nav-btn active" data-tab="home" data-i18n="navHome">Beranda / Indexing</button>
-      <button class="nav-btn" data-tab="search" data-i18n="navSearch">Search</button>
-      <button class="nav-btn" data-tab="qa" data-i18n="navQA">Tanya AI</button>
-      <button class="nav-btn" data-tab="study" data-i18n="navStudy">Belajar</button>
-      <button class="nav-btn" data-tab="settings" data-i18n="navSettings">Pengaturan</button>
-    </nav>
+      <nav class="tabs-list desktop-nav" aria-label="Navigasi Utama">
+        <button class="nav-btn active" data-tab="home">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          <span data-i18n="navHome">Beranda / Indexing</span>
+        </button>
+        <button class="nav-btn" data-tab="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="navSearch">Search</span>
+        </button>
+        <button class="nav-btn" data-tab="qa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          <span data-i18n="navQA">Tanya AI</span>
+        </button>
+        <button class="nav-btn" data-tab="study">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span data-i18n="navStudy">Belajar</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span data-i18n="navSettings">Pengaturan</span>
+        </button>
+      </nav>
 
-    <div class="topbar-right">
-      <button id="langToggleBtn" class="chip-btn" title="Ganti Bahasa / Switch Language">ID / EN</button>
-      <div id="ramBadge" class="ram-pill" title="Penggunaan RAM Proses">RAM: -- MB</div>
-      <div id="modeBadge" class="mode-badge search-only" role="status" aria-live="polite">
-        <span class="mode-dot"></span>
-        <span id="modeBadgeText">Search-only</span>
+      <div class="topbar-right">
+        <button id="themeToggleBtn" class="btn btn-ghost btn-icon desktop-only" title="Ganti Tema (Terang / Gelap)" aria-label="Toggle Theme">
+          <svg id="themeIconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button id="langToggleBtn" class="btn btn-outline btn-xs desktop-only" title="Ganti Bahasa / Switch Language">ID / EN</button>
+        <div id="ramBadge" class="badge badge-outline tabular desktop-only" title="Penggunaan RAM Proses">RAM: -- MB</div>
+        <div id="modeBadge" class="mode-badge search-only" role="status" aria-live="polite">
+          <span class="mode-dot"></span>
+          <span id="modeBadgeText">Search-only</span>
+        </div>
+        <button id="modeToggleBtn" class="btn btn-sm btn-outline desktop-only">Aktifkan AI</button>
+        <button id="mobileMenuBtn" class="btn btn-outline btn-icon mobile-only" aria-label="Buka Menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
       </div>
-      <button id="modeToggleBtn" class="btn btn-sm btn-outline">Aktifkan AI</button>
     </div>
   </header>
+
+  <!-- RESPONSIVE SHEET / BURGER DRAWER -->
+  <div id="mobileNavBackdrop" class="sheet-backdrop hidden"></div>
+  <aside id="mobileNavDrawer" class="sheet-drawer hidden" role="dialog" aria-modal="true" aria-label="Menu Navigasi">
+    <div class="sheet-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <span class="brand-name">NoteLens</span>
+      </div>
+      <button id="mobileMenuCloseBtn" class="btn btn-ghost btn-icon" aria-label="Tutup Menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <nav class="sheet-nav" aria-label="Menu Mobile">
+      <button class="nav-btn sheet-nav-btn active" data-tab="home">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        <span data-i18n="navHome">Beranda / Indexing</span>
+      </button>
+      <button class="nav-btn sheet-nav-btn" data-tab="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span data-i18n="navSearch">Search</span>
+      </button>
+      <button class="nav-btn sheet-nav-btn" data-tab="qa">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+        <span data-i18n="navQA">Tanya AI</span>
+      </button>
+      <button class="nav-btn sheet-nav-btn" data-tab="study">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span data-i18n="navStudy">Belajar</span>
+      </button>
+      <button class="nav-btn sheet-nav-btn" data-tab="settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span data-i18n="navSettings">Pengaturan</span>
+      </button>
+    </nav>
+
+    <div class="separator my-14"></div>
+
+    <div class="sheet-controls">
+      <button id="mobileModeToggleBtn" class="btn btn-primary" style="width:100%">Aktifkan AI</button>
+      <div class="form-row mt-8">
+        <button id="mobileThemeToggleBtn" class="btn btn-outline grow">Tema: Terang / Gelap</button>
+        <button id="mobileLangToggleBtn" class="btn btn-outline">ID / EN</button>
+      </div>
+      <div id="mobileRamBadge" class="badge badge-outline tabular mt-8" style="align-self:flex-start">RAM: -- MB</div>
+    </div>
+  </aside>
 
   <main class="container">
     <!-- TAB 1: BERANDA / INDEXING -->
     <section id="tab-home" class="tab-panel active">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" data-i18n="homeHeading">Manajemen Materi &amp; Indeks</h1>
+          <p class="page-desc" data-i18n="homeSubheading">Tambahkan folder materi kuliah lokal atau flashdisk untuk pencarian cepat dan AI bersitasi.</p>
+        </div>
+      </div>
+
       <div class="grid-two">
         <div class="card">
           <div class="card-header">
-            <h2 data-i18n="foldersTitle">Folder Materi Kuliah</h2>
-            <span class="muted small" data-i18n="foldersHint">Semua jalur disimpan relatif agar portabel di flashdisk.</span>
+            <div>
+              <h2 class="card-title" data-i18n="foldersTitle">Folder Materi Kuliah</h2>
+              <p class="card-desc" data-i18n="foldersHint">Semua jalur disimpan relatif agar portabel di flashdisk.</p>
+            </div>
           </div>
 
           <div class="form-row">
             <input id="folderPathInput" type="text" placeholder="Contoh: D:\Kuliah\SistemOperasi" class="input grow" />
             <button id="browseFolderBtn" class="btn btn-outline" data-i18n="browseBtn">Pilih Folder...</button>
           </div>
-          <div class="form-row">
+          <div class="form-row mt-8">
             <input id="folderTagInput" type="text" placeholder="Tag Mata Kuliah (opsional, mis. IF301)" class="input grow" />
             <button id="addFolderBtn" class="btn btn-primary" data-i18n="addFolderBtn">Tambah Folder</button>
           </div>
 
-          <div id="folderList" class="list-stack mt-12"></div>
+          <div class="separator my-14"></div>
+          <div id="folderList" class="list-stack"></div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h2 data-i18n="indexStatusTitle">Status &amp; Proses Indexing</h2>
-            <span id="indexDirBadge" class="badge">data/.notelens</span>
+            <div>
+              <h2 class="card-title" data-i18n="indexStatusTitle">Status &amp; Proses Indexing</h2>
+              <p class="card-desc">SQLite FTS5 + Embedding Semantik Lokal</p>
+            </div>
+            <span id="indexDirBadge" class="badge badge-secondary mono">data/.notelens</span>
           </div>
 
           <div class="stats-grid" id="statsGrid">
-            <div class="stat-box"><div class="stat-val" id="statDocs">0</div><div class="stat-lbl" data-i18n="statDocs">Dokumen</div></div>
-            <div class="stat-box"><div class="stat-val" id="statPages">0</div><div class="stat-lbl" data-i18n="statPages">Halaman/Slide</div></div>
-            <div class="stat-box"><div class="stat-val" id="statChunks">0</div><div class="stat-lbl" data-i18n="statChunks">Potongan (Chunks)</div></div>
-            <div class="stat-box"><div class="stat-val" id="statVectors">0</div><div class="stat-lbl" data-i18n="statVectors">Vektor Semantik</div></div>
+            <div class="stat-box"><div class="stat-lbl" data-i18n="statDocs">Dokumen</div><div class="stat-val tabular" id="statDocs">0</div></div>
+            <div class="stat-box"><div class="stat-lbl" data-i18n="statPages">Halaman/Slide</div><div class="stat-val tabular" id="statPages">0</div></div>
+            <div class="stat-box"><div class="stat-lbl" data-i18n="statChunks">Potongan</div><div class="stat-val tabular" id="statChunks">0</div></div>
+            <div class="stat-box"><div class="stat-lbl" data-i18n="statVectors">Vektor</div><div class="stat-val tabular" id="statVectors">0</div></div>
           </div>
 
-          <div class="form-row mt-12 wrap">
-            <label class="checkbox-label">
-              <input type="checkbox" id="computeEmbeddingsCheck" checked />
+          <div class="form-row mt-14 wrap">
+            <label class="switch-row">
+              <input type="checkbox" class="switch-input" id="computeEmbeddingsCheck" checked />
               <span data-i18n="computeEmbeddingsLbl">Buat embedding semantik (Hybrid Search)</span>
             </label>
           </div>
@@ -85,19 +174,22 @@
           <div id="progressWrap" class="progress-wrap hidden">
             <div class="progress-meta">
               <span id="progressLabel">Memproses...</span>
-              <span id="progressEta">ETA: --</span>
+              <span id="progressEta" class="tabular">ETA: --</span>
             </div>
             <div class="progress-bar"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
-            <div id="progressFile" class="muted small truncate"></div>
+            <div id="progressFile" class="muted small truncate mono mt-6"></div>
           </div>
 
-          <div id="indexSummaryBanner" class="notice hidden mt-12"></div>
+          <div id="indexSummaryBanner" class="alert hidden mt-12"></div>
         </div>
       </div>
 
       <div class="card mt-16">
         <div class="card-header">
-          <h3 data-i18n="docLogTitle">Daftar Dokumen &amp; Log Kegagalan / OCR</h3>
+          <div>
+            <h3 class="card-title" data-i18n="docLogTitle">Daftar Dokumen &amp; Log Kegagalan / OCR</h3>
+            <p class="card-desc">Status ekstraksi dan peringatan kualitas OCR per dokumen</p>
+          </div>
           <select id="docStatusFilter" class="input input-sm">
             <option value="">Semua Status</option>
             <option value="error">Gagal Saja</option>
@@ -112,14 +204,17 @@
     <section id="tab-search" class="tab-panel">
       <div class="card">
         <div class="search-bar-row">
-          <input id="searchInput" type="text" class="input input-lg grow" placeholder='Cari konsep, frasa "tanda kutip", atau operator AND / OR...' />
-          <select id="searchStrategy" class="input">
+          <div class="input-icon-wrap grow">
+            <svg class="input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" type="text" class="input input-lg input-with-icon" placeholder='Cari konsep, frasa "tanda kutip", atau operator AND / OR...' />
+          </div>
+          <select id="searchStrategy" class="input input-lg">
             <option value="hybrid">Hybrid (BM25 + Semantik)</option>
             <option value="keyword">Keyword (BM25)</option>
             <option value="vector">Semantik Saja</option>
             <option value="hybrid_rerank">Hybrid + Reranker</option>
           </select>
-          <button id="searchBtn" class="btn btn-primary" data-i18n="searchBtn">Cari</button>
+          <button id="searchBtn" class="btn btn-primary btn-lg" data-i18n="searchBtn">Cari</button>
         </div>
 
         <div class="filter-row mt-10">
@@ -134,30 +229,38 @@
             <option value="image">Gambar (OCR)</option>
           </select>
           <input id="filterTag" type="text" class="input input-sm" placeholder="Filter tag matkul..." />
-          <span id="searchLatency" class="muted small ml-auto"></span>
+          <span id="searchLatency" class="muted small ml-auto tabular"></span>
         </div>
       </div>
 
       <div class="search-workspace mt-16">
         <div class="search-results-col">
-          <div class="subtab-bar">
+          <div class="tabs-list compact">
             <button class="subtab active" data-searchsub="results" data-i18n="resultsTab">Hasil Pencarian</button>
             <button class="subtab" data-searchsub="bookmarks" data-i18n="bookmarksTab">Bookmark</button>
             <button class="subtab" data-searchsub="history" data-i18n="historyTab">Riwayat</button>
           </div>
-          <div id="searchWarnings" class="notice warning hidden mt-8"></div>
-          <div id="searchResultsList" class="results-stack mt-10"></div>
+          <div id="searchWarnings" class="alert alert-warning hidden mt-10"></div>
+          <div id="searchResultsList" class="results-stack mt-10">
+            <div class="empty-state">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <div class="empty-title">Cari di seluruh materi kuliah</div>
+              <div class="muted small">Mendukung pencarian frasa ("..."), operator AND/OR, dan pencarian semantik lintas bahasa ID/EN.</div>
+            </div>
+          </div>
           <div id="bookmarksList" class="results-stack mt-10 hidden"></div>
           <div id="historyList" class="results-stack mt-10 hidden"></div>
         </div>
 
         <aside class="preview-col card" id="previewPane">
           <div class="card-header">
-            <h3 data-i18n="previewTitle">Pratinjau Halaman</h3>
+            <h3 class="card-title" data-i18n="previewTitle">Pratinjau Halaman</h3>
             <div id="previewActions" class="btn-group"></div>
           </div>
           <div id="previewBody" class="preview-body">
-            <p class="muted" data-i18n="previewEmpty">Pilih salah satu hasil pencarian untuk melihat teks halaman atau gambar asli.</p>
+            <div class="empty-state compact">
+              <p class="muted small" data-i18n="previewEmpty">Pilih salah satu hasil pencarian untuk melihat teks halaman atau gambar asli.</p>
+            </div>
           </div>
         </aside>
       </div>
@@ -165,8 +268,8 @@
 
     <!-- TAB 3: TANYA AI -->
     <section id="tab-qa" class="tab-panel">
-      <div id="qaLockedBanner" class="notice warning mb-12 hidden">
-        <div>
+      <div id="qaLockedBanner" class="alert alert-warning mb-12 hidden">
+        <div class="alert-content">
           <strong data-i18n="aiLockedTitle">Mode Search-only sedang aktif.</strong>
           <span data-i18n="aiLockedDesc">Fitur Tanya AI tidak dimuat dan tidak dapat dipanggil sebelum Anda mengonfirmasi izin akademik.</span>
         </div>
@@ -176,7 +279,10 @@
       <div class="qa-workspace">
         <div class="qa-chat-col card">
           <div class="card-header">
-            <h2 data-i18n="qaTitle">Tanya-Jawab Bersitasi</h2>
+            <div>
+              <h2 class="card-title" data-i18n="qaTitle">Tanya-Jawab Bersitasi</h2>
+              <p class="card-desc">Jawaban ketat hanya dari konteks materi yang lolos gerbang relevansi</p>
+            </div>
             <div class="btn-group">
               <select id="qaLevel" class="input input-sm">
                 <option value="standar">Penjelasan Standar</option>
@@ -192,21 +298,24 @@
           </div>
 
           <div id="qaMessages" class="qa-messages">
-            <div class="muted small" data-i18n="qaWelcome">Ajukan pertanyaan tentang materi kuliah Anda. Jawaban hanya bersumber dari dokumen terindeks dan disertai nomor sitasi yang dapat diklik.</div>
+            <div class="empty-state compact">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+              <div class="muted small" data-i18n="qaWelcome">Ajukan pertanyaan tentang materi kuliah Anda. Jawaban hanya bersumber dari dokumen terindeks dan disertai nomor sitasi yang dapat diklik.</div>
+            </div>
           </div>
 
           <div class="qa-input-bar">
             <textarea id="qaInput" rows="2" class="input grow" placeholder="Tulis pertanyaan Anda (ID/EN)..."></textarea>
             <div class="qa-btn-col">
               <button id="qaSendBtn" class="btn btn-primary" data-i18n="askBtn">Tanya</button>
-              <button id="qaStopBtn" class="btn btn-danger hidden" data-i18n="stopBtn">Batalkan</button>
+              <button id="qaStopBtn" class="btn btn-destructive hidden" data-i18n="stopBtn">Batalkan</button>
             </div>
           </div>
         </div>
 
         <aside class="qa-source-col card">
           <div class="card-header">
-            <h3 data-i18n="sourcePanelTitle">Panel Sumber &amp; Verifikasi</h3>
+            <h3 class="card-title" data-i18n="sourcePanelTitle">Panel Sumber &amp; Verifikasi</h3>
           </div>
           <div id="qaSourcesPanel" class="results-stack">
             <p class="muted small" data-i18n="sourcePanelEmpty">Klik nomor sitasi [1], [2] pada jawaban untuk memeriksa potongan teks asli dan halaman rujukan.</p>
@@ -218,8 +327,8 @@
 
     <!-- TAB 4: BELAJAR -->
     <section id="tab-study" class="tab-panel">
-      <div id="studyLockedBanner" class="notice warning mb-12 hidden">
-        <div>
+      <div id="studyLockedBanner" class="alert alert-warning mb-12 hidden">
+        <div class="alert-content">
           <strong data-i18n="aiLockedTitle">Mode Search-only sedang aktif.</strong>
           <span data-i18n="studyLockedDesc">Generator soal, flashcard, dan ringkasan membutuhkan Mode AI aktif.</span>
         </div>
@@ -227,40 +336,47 @@
       </div>
 
       <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Asisten Belajar Materi</h2>
+            <p class="card-desc">Buat latihan soal, flashcard siap Anki, dan ringkasan bersitasi dari dokumen atau bab terpilih</p>
+          </div>
+        </div>
+
         <div class="form-row wrap">
           <select id="studyDocSelect" class="input grow"><option value="">Semua Dokumen Terindeks (Sampel)</option></select>
           <select id="studyChapterSelect" class="input"><option value="">Semua Bab / Bagian</option></select>
         </div>
 
-        <div class="subtab-bar mt-12">
+        <div class="tabs-list compact mt-14">
           <button class="subtab active" data-studysub="quiz" data-i18n="quizTab">Generator Soal Latihan</button>
           <button class="subtab" data-studysub="flashcards" data-i18n="flashcardsTab">Flashcard &amp; Anki</button>
           <button class="subtab" data-studysub="summary" data-i18n="summaryTab">Ringkasan Bab / File</button>
         </div>
 
         <!-- Quiz -->
-        <div id="study-quiz" class="study-panel active mt-12">
-          <div class="form-row">
-            <label class="small">Pilihan Ganda: <input id="quizMcqCount" type="number" min="0" max="10" value="3" class="input input-xs" /></label>
-            <label class="small">Esai Singkat: <input id="quizEssayCount" type="number" min="0" max="10" value="2" class="input input-xs" /></label>
+        <div id="study-quiz" class="study-panel active mt-14">
+          <div class="form-row wrap">
+            <label class="inline-field">Pilihan Ganda <input id="quizMcqCount" type="number" min="0" max="10" value="3" class="input input-xs" /></label>
+            <label class="inline-field">Esai Singkat <input id="quizEssayCount" type="number" min="0" max="10" value="2" class="input input-xs" /></label>
             <button id="genQuizBtn" class="btn btn-primary" data-i18n="genQuizBtn">Buat Latihan Soal</button>
           </div>
-          <div id="quizOutput" class="results-stack mt-12"></div>
+          <div id="quizOutput" class="results-stack mt-14"></div>
         </div>
 
         <!-- Flashcards -->
-        <div id="study-flashcards" class="study-panel mt-12 hidden">
-          <div class="form-row">
-            <label class="small">Jumlah Kartu: <input id="flashcardCount" type="number" min="2" max="20" value="8" class="input input-xs" /></label>
+        <div id="study-flashcards" class="study-panel mt-14 hidden">
+          <div class="form-row wrap">
+            <label class="inline-field">Jumlah Kartu <input id="flashcardCount" type="number" min="2" max="20" value="8" class="input input-xs" /></label>
             <button id="genFlashcardsBtn" class="btn btn-primary" data-i18n="genFlashcardsBtn">Buat Flashcard</button>
             <button id="exportAnkiBtn" class="btn btn-outline hidden" data-i18n="exportAnkiBtn">Ekspor CSV (Anki)</button>
           </div>
-          <div id="flashcardsOutput" class="cards-grid mt-12"></div>
+          <div id="flashcardsOutput" class="cards-grid mt-14"></div>
         </div>
 
         <!-- Summary -->
-        <div id="study-summary" class="study-panel mt-12 hidden">
-          <div class="form-row">
+        <div id="study-summary" class="study-panel mt-14 hidden">
+          <div class="form-row wrap">
             <select id="summaryLevel" class="input">
               <option value="ringkas">Ringkas (Poin Inti)</option>
               <option value="sederhana">Sederhana (Pemula)</option>
@@ -268,7 +384,7 @@
             </select>
             <button id="genSummaryBtn" class="btn btn-primary" data-i18n="genSummaryBtn">Buat Ringkasan</button>
           </div>
-          <div id="summaryOutput" class="mt-12"></div>
+          <div id="summaryOutput" class="mt-14"></div>
         </div>
       </div>
     </section>
@@ -277,33 +393,48 @@
     <section id="tab-settings" class="tab-panel">
       <div class="grid-two">
         <div class="card">
-          <h2 data-i18n="llmSettingsTitle">Backend LLM Lokal (OpenAI-Compatible)</h2>
-          <div class="btn-group mt-8 wrap">
-            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:11434/v1" data-model="qwen2.5:3b">Ollama</button>
-            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:8080/v1" data-model="qwen2.5-3b-instruct">llama.cpp / llamafile</button>
-            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:1234/v1" data-model="qwen2.5-3b-instruct">LM Studio</button>
-            <button class="chip-btn preset-btn" data-url="http://127.0.0.1:5001/v1" data-model="local-model">KoboldCpp</button>
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="llmSettingsTitle">Backend LLM Lokal (OpenAI-Compatible)</h2>
+              <p class="card-desc">Pilih preset backend lokal yang sedang berjalan di 127.0.0.1</p>
+            </div>
           </div>
 
-          <div class="field-grid mt-12">
-            <label>Base URL<input id="cfgLlmUrl" type="text" class="input" /></label>
-            <label>Nama Model LLM<input id="cfgLlmModel" type="text" class="input" /></label>
-            <label>Temperature (0 - 1)<input id="cfgTemp" type="number" step="0.05" min="0" max="1" class="input" /></label>
-            <label>Max Tokens<input id="cfgMaxTokens" type="number" step="64" min="128" max="4096" class="input" /></label>
+          <div class="btn-group mt-6 wrap">
+            <button class="btn btn-outline btn-xs preset-btn" data-url="http://127.0.0.1:11434/v1" data-model="qwen2.5:3b">Ollama</button>
+            <button class="btn btn-outline btn-xs preset-btn" data-url="http://127.0.0.1:8080/v1" data-model="qwen2.5:3b">llama.cpp / llamafile</button>
+            <button class="btn btn-outline btn-xs preset-btn" data-url="http://127.0.0.1:1234/v1" data-model="qwen2.5-3b-instruct">LM Studio</button>
+            <button class="btn btn-outline btn-xs preset-btn" data-url="http://127.0.0.1:5001/v1" data-model="local-model">KoboldCpp</button>
           </div>
-          <div class="form-row mt-10 wrap">
-            <label class="checkbox-label"><input type="checkbox" id="cfgQueryRewrite" /> Query Rewriting (FR-22)</label>
-            <label class="checkbox-label"><input type="checkbox" id="cfgVerifyClaims" /> Verifikasi Klaim Otomatis (FR-26)</label>
+
+          <div class="field-grid mt-14">
+            <label>Base URL<input id="cfgLlmUrl" type="text" class="input mono" /></label>
+            <label>Nama Model LLM<input id="cfgLlmModel" type="text" class="input mono" /></label>
+            <label>Temperature (0 - 1)<input id="cfgTemp" type="number" step="0.05" min="0" max="1" class="input tabular" /></label>
+            <label>Max Tokens<input id="cfgMaxTokens" type="number" step="64" min="128" max="4096" class="input tabular" /></label>
           </div>
-          <div class="form-row mt-12">
+
+          <div class="stack-checks mt-14">
+            <label class="switch-row"><input type="checkbox" class="switch-input" id="cfgQueryRewrite" /> Query Rewriting (FR-22)</label>
+            <label class="switch-row"><input type="checkbox" class="switch-input" id="cfgVerifyClaims" /> Verifikasi Klaim Otomatis (FR-26)</label>
+          </div>
+
+          <div class="separator my-14"></div>
+          <div class="form-row wrap">
             <button id="testLlmBtn" class="btn btn-outline">Uji Koneksi LLM</button>
             <span id="llmTestStatus" class="small muted"></span>
           </div>
         </div>
 
         <div class="card">
-          <h2 data-i18n="retrievalSettingsTitle">Retrieval, Embedding, OCR &amp; Mode</h2>
-          <div class="field-grid mt-12">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="retrievalSettingsTitle">Retrieval, Embedding, OCR &amp; Mode</h2>
+              <p class="card-desc">Atur model lokal, gerbang relevansi, dan penyimpanan portabel</p>
+            </div>
+          </div>
+
+          <div class="field-grid mt-6">
             <label>Model Embedding
               <select id="cfgEmbeddingModel" class="input"></select>
             </label>
@@ -311,13 +442,13 @@
               <select id="cfgRerankerModel" class="input"></select>
             </label>
             <label>Ambang Relevansi (min_score)
-              <input id="cfgMinScore" type="number" step="0.05" min="0" max="1" class="input" />
+              <input id="cfgMinScore" type="number" step="0.05" min="0" max="1" class="input tabular" />
             </label>
             <label>Jumlah Konteks (top-k)
-              <input id="cfgFinalK" type="number" min="1" max="20" class="input" />
+              <input id="cfgFinalK" type="number" min="1" max="20" class="input tabular" />
             </label>
             <label>Bahasa OCR (Tesseract)
-              <input id="cfgOcrLangs" type="text" class="input" />
+              <input id="cfgOcrLangs" type="text" class="input mono" />
             </label>
             <label>Bahasa Antarmuka
               <select id="cfgUiLang" class="input">
@@ -327,18 +458,19 @@
             </label>
           </div>
 
-          <div class="form-row mt-10 wrap">
-            <label class="checkbox-label"><input type="checkbox" id="cfgRerankerEnabled" /> Aktifkan Reranker Cross-Encoder</label>
-            <label class="checkbox-label"><input type="checkbox" id="cfgOcrEnabled" /> Aktifkan OCR</label>
-            <label class="checkbox-label"><input type="checkbox" id="cfgColocateIndex" /> Simpan indeks di dalam folder materi pertama (.notelens)</label>
+          <div class="stack-checks mt-14">
+            <label class="switch-row"><input type="checkbox" class="switch-input" id="cfgRerankerEnabled" /> Aktifkan Reranker Cross-Encoder</label>
+            <label class="switch-row"><input type="checkbox" class="switch-input" id="cfgOcrEnabled" /> Aktifkan OCR</label>
+            <label class="switch-row"><input type="checkbox" class="switch-input" id="cfgColocateIndex" /> Simpan indeks di dalam folder materi pertama (.notelens)</label>
           </div>
 
-          <div id="ocrStatusInfo" class="notice mt-10 small"></div>
+          <div id="ocrStatusInfo" class="alert mt-12 small"></div>
 
-          <div class="form-row mt-12 wrap">
+          <div class="separator my-14"></div>
+          <div class="form-row wrap">
             <button id="saveSettingsBtn" class="btn btn-primary" data-i18n="saveSettingsBtn">Simpan Pengaturan</button>
             <button id="unloadModelsBtn" class="btn btn-outline">Lepas Model dari RAM</button>
-            <button id="forceSearchOnlyBtn" class="btn btn-danger">Kembali ke Search-only</button>
+            <button id="forceSearchOnlyBtn" class="btn btn-destructive">Kembali ke Search-only</button>
           </div>
         </div>
       </div>
@@ -348,15 +480,17 @@
   <!-- ACADEMIC INTEGRITY MODAL (Section 5 & FR-41) -->
   <div id="aiConsentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-card">
-      <h2 id="modalTitle" data-i18n="modalTitle">Konfirmasi Integritas Akademik</h2>
-      <p class="mt-8" data-i18n="modalBody">
-        Mode Search-only adalah mode default NoteLens dan tidak memanggil AI generatif sama sekali.
-        Sebelum mengaktifkan Mode AI, pastikan penggunaan AI diizinkan oleh dosen atau aturan ujian yang berlaku.
-      </p>
-      <div class="notice warning mt-10 small" data-i18n="modalPolicy">
+      <div class="modal-head">
+        <h2 id="modalTitle" class="card-title" data-i18n="modalTitle">Konfirmasi Integritas Akademik</h2>
+        <p class="card-desc mt-6" data-i18n="modalBody">
+          Mode Search-only adalah mode default NoteLens dan tidak memanggil AI generatif sama sekali.
+          Sebelum mengaktifkan Mode AI, pastikan penggunaan AI diizinkan oleh dosen atau aturan ujian yang berlaku.
+        </p>
+      </div>
+      <div class="alert alert-warning mt-12 small" data-i18n="modalPolicy">
         NoteLens tidak menyediakan mode tersembunyi atau penyamaran. Status "AI Aktif" akan selalu terlihat di pojok atas layar dan dapat dimatikan kapan saja dengan satu klik.
       </div>
-      <label class="checkbox-label mt-12">
+      <label class="checkbox-row mt-14">
         <input type="checkbox" id="aiConsentCheck" />
         <span data-i18n="modalCheck">Saya memahami dan memastikan penggunaan AI diizinkan di tempat dan waktu ini.</span>
       </label>
@@ -366,6 +500,9 @@
       </div>
     </div>
   </div>
+
+  <!-- SONNER-STYLE TOAST CONTAINER -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
   <script src="/static/app.js"></script>
 </body>
