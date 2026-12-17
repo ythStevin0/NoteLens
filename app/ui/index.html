@@ -117,7 +117,7 @@
       <div class="page-head">
         <div>
           <h1 class="page-title" data-i18n="homeHeading">Manajemen Materi &amp; Indeks</h1>
-          <p class="page-desc" data-i18n="homeSubheading">Tambahkan folder materi kuliah lokal atau flashdisk untuk pencarian cepat dan AI bersitasi.</p>
+          <p class="page-desc" data-i18n="homeSubheading">Tambahkan file atau folder dari komputer atau flashdisk untuk pencarian dan tanya jawab.</p>
         </div>
       </div>
 
@@ -125,18 +125,20 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title" data-i18n="foldersTitle">Folder Materi Kuliah</h2>
-              <p class="card-desc" data-i18n="foldersHint">Semua jalur disimpan relatif agar portabel di flashdisk.</p>
+              <h2 class="card-title" data-i18n="foldersTitle">Materi Kuliah</h2>
+              <p class="card-desc" data-i18n="foldersHint">Pilih satu file untuk mengindeksnya saja, atau pilih folder untuk menambahkan seluruh isinya.</p>
             </div>
           </div>
 
-          <div class="form-row">
-            <input id="folderPathInput" type="text" placeholder="Contoh: D:\Kuliah\SistemOperasi" class="input grow" />
+          <div class="form-row wrap">
+            <input id="folderPathInput" type="text" aria-label="Lokasi file atau folder" placeholder="Contoh: D:\Kuliah\Bab 1.pdf" class="input grow" />
+            <button id="browseFileBtn" class="btn btn-outline" data-i18n="browseFileBtn">Pilih File...</button>
             <button id="browseFolderBtn" class="btn btn-outline" data-i18n="browseBtn">Pilih Folder...</button>
           </div>
+          <div id="browseStatus" class="muted small mt-6 hidden" role="status"></div>
           <div class="form-row mt-8">
             <input id="folderTagInput" type="text" placeholder="Tag Mata Kuliah (opsional, mis. IF301)" class="input grow" />
-            <button id="addFolderBtn" class="btn btn-primary" data-i18n="addFolderBtn">Tambah Folder</button>
+            <button id="addFolderBtn" class="btn btn-primary" data-i18n="addFolderBtn">Tambah &amp; Indeks</button>
           </div>
 
           <div class="separator my-14"></div>
@@ -218,7 +220,7 @@
         </div>
 
         <div class="filter-row mt-10">
-          <select id="filterSource" class="input input-sm"><option value="">Semua Folder</option></select>
+          <select id="filterSource" class="input input-sm"><option value="">Semua Sumber</option></select>
           <select id="filterType" class="input input-sm">
             <option value="">Semua Tipe</option>
             <option value="pdf">PDF</option>
@@ -504,6 +506,6 @@
   <!-- SONNER-STYLE TOAST CONTAINER -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=single-file-2"></script>
 </body>
 </html>

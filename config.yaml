@@ -48,3 +48,7 @@ ui:
 folders:
 - path: ../../semester_5/Alat&Teknik_Pemrograman
   tag_matkul: ''
+- path: ../../semester_5/keamanan_siber/Soal UTS
+  tag_matkul: ''
+- path: ../../semester_5/keamanan_siber
+  tag_matkul: ''

@@ -84,6 +84,43 @@ def test_incremental_indexing_and_deletion(tmp_path: Path) -> None:
         store.close()
 
 
+def test_single_file_does_not_scan_or_backfill_other_sources(tmp_path: Path, monkeypatch) -> None:
+    from app.index.vectors import VectorIndexCache, search_vectors
+
+    other = tmp_path / "materi"
+    other.mkdir()
+    old = other / "lama.md"
+    old.write_text("Bab lama tentang penjadwalan CPU.")
+    selected = tmp_path / "Bab 1.MD"
+    selected.write_text("Protokol jaringan TCP menggunakan handshake.")
+    (tmp_path / "abaikan.txt").write_text("Saudara dokumen.")
+    store = IndexStore(tmp_path / "index", app_root=tmp_path)
+    try:
+        store.register_source(other)
+        store.index_all(DEFAULT_CONFIG, compute_embeddings=False)
+        old.unlink()
+        src = store.register_source(selected)
+        assert store.register_source(selected)["id"] == src["id"]
+        embedder = _DummyEmbedder()
+
+        def unexpected_scan(path):
+            raise AssertionError(f"Unexpected folder scan: {path}")
+
+        monkeypatch.setattr("app.index.store.discover_supported_files", unexpected_scan)
+        summary = store.index_all(DEFAULT_CONFIG, embedder=embedder, source_id=src["id"])
+        assert summary["total_files"] == summary["indexed_files"] == 1
+        assert summary["deleted_files"] == summary["embeddings_synced"] == 0
+        assert store.get_index_stats()["total_embeddings"] == 1
+        assert {d["path_relatif"] for d in store.list_documents()} == {"Bab 1.MD", "lama.md"}
+        assert search_bm25(store, "handshake")[0].abs_path == str(selected)
+        assert search_vectors(store, embedder, VectorIndexCache(), "TCP")[0].abs_path == str(selected)
+        selected.write_text("Perubahan isi file.")
+        assert store.index_all(DEFAULT_CONFIG, source_id=src["id"])["indexed_files"] == 1
+        assert not search_bm25(store, "handshake")
+    finally:
+        store.close()
+
+
 def test_hybrid_search_and_relevance_gate(tmp_path: Path) -> None:
     from app.index.vectors import VectorIndexCache
 

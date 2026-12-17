@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from app.api.runtime import AppRuntime
 from app.config import SUPPORTED_EMBEDDING_MODELS, SUPPORTED_RERANKER_MODELS
+from app.extractors.base import SUPPORTED_DOC_EXTENSIONS
 from app.generation.llm_client import LocalLLMError
 from app.generation.prompts import (
     build_qa_messages,
@@ -34,12 +35,13 @@ from app.study.summary import generate_summary
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
 
 
-class FolderRequest(BaseModel):
+class SourceRequest(BaseModel):
     path: str
     tag_matkul: str = ""
 
 
 class IndexRequest(BaseModel):
+    source_id: int | None = Field(default=None, gt=0)
     force_reindex: bool = False
     compute_embeddings: bool = True
 
@@ -94,16 +96,16 @@ class SummaryRequest(BaseModel):
 
 
 def _ensure_path_within_sources(runtime: AppRuntime, file_path: Path) -> Path:
-    """Prevent arbitrary file reads outside user-registered lecture folders."""
+    """Single-file sources authorize only that exact file."""
     resolved = file_path.resolve()
-    for src in runtime.store.list_sources():
+    for src in runtime.store.list_sources(detect=False):
         root = Path(src["resolved_path"]).resolve()
-        try:
-            resolved.relative_to(root)
+        if src["kind"] == "file":
+            if resolved == root and root.is_file():
+                return resolved
+        elif resolved.is_relative_to(root):
             return resolved
-        except ValueError:
-            continue
-    raise HTTPException(status_code=403, detail="Akses file di luar folder materi ditolak.")
+    raise HTTPException(status_code=403, detail="Akses file di luar sumber materi ditolak.")
 
 
 def create_app(
@@ -172,49 +174,78 @@ def create_app(
         updated = runtime.update_config(patch)
         return {"config": updated, "status": runtime.get_status()}
 
-    # ---- Folders & Indexing ----
+    # Keep the original /folders routes compatible with existing clients.
 
     @app.get("/api/folders")
-    def list_folders() -> dict[str, Any]:
-        return {"folders": runtime.store.list_sources()}
+    def list_sources(detect: bool = True) -> dict[str, Any]:
+        return {"folders": runtime.store.list_sources(detect=detect)}
 
     @app.post("/api/folders")
-    def add_folder(payload: FolderRequest) -> dict[str, Any]:
+    def add_source(payload: SourceRequest) -> dict[str, Any]:
         try:
-            src = runtime.add_folder(payload.path, tag_matkul=payload.tag_matkul)
+            src = runtime.add_source(payload.path, tag_matkul=payload.tag_matkul)
             return {"folder": src}
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
     @app.delete("/api/folders/{source_id}")
-    def delete_folder(source_id: int) -> dict[str, Any]:
-        ok = runtime.remove_folder(source_id)
+    def delete_source(source_id: int) -> dict[str, Any]:
+        ok = runtime.remove_source(source_id)
         if not ok:
-            raise HTTPException(status_code=404, detail="Folder tidak ditemukan.")
+            raise HTTPException(status_code=404, detail="Sumber materi tidak ditemukan.")
         return {"deleted": True}
 
-    @app.post("/api/folders/browse")
-    def browse_folder() -> dict[str, Any]:
-        """Open native local Windows directory picker dialog."""
+    def browse_source(*, single_file: bool) -> dict[str, Any]:
         try:
             import tkinter as tk
             from tkinter import filedialog
 
             root = tk.Tk()
-            root.withdraw()
-            root.attributes("-topmost", True)
-            selected = filedialog.askdirectory(title="Pilih Folder Materi Kuliah")
-            root.destroy()
+            try:
+                if os.name == "nt":
+                    # Windows only propagates topmost to dialogs with a mapped owner.
+                    root.overrideredirect(True)
+                    root.geometry("1x1")
+                    root.attributes("-alpha", 0.0)
+                    root.attributes("-topmost", True)
+                    root.update()
+                    root.lift()
+                    root.focus_force()
+                else:
+                    root.withdraw()
+                    root.attributes("-topmost", True)
+                if single_file:
+                    patterns = tuple(f"*{ext}" for ext in SUPPORTED_DOC_EXTENSIONS)
+                    selected = filedialog.askopenfilename(
+                        parent=root, title="Pilih File Materi Kuliah",
+                        filetypes=[("Materi kuliah", patterns)],
+                    )
+                else:
+                    selected = filedialog.askdirectory(parent=root, title="Pilih Folder Materi Kuliah")
+            finally:
+                root.destroy()
             return {"path": selected or ""}
         except Exception as exc:
-            return {"path": "", "error": f"Dialog folder tidak tersedia: {exc}"}
+            return {"path": "", "error": f"Dialog tidak tersedia. Masukkan lokasi secara manual. {exc}"}
+
+    @app.post("/api/folders/browse")
+    def browse_folder() -> dict[str, Any]:
+        return browse_source(single_file=False)
+
+    @app.post("/api/files/browse")
+    def browse_file() -> dict[str, Any]:
+        return browse_source(single_file=True)
 
     @app.post("/api/index/start")
     def start_index(payload: IndexRequest) -> dict[str, Any]:
-        return runtime.start_indexing_job(
-            force_reindex=payload.force_reindex,
-            compute_embeddings=payload.compute_embeddings,
-        )
+        try:
+            return runtime.start_indexing_job(
+                force_reindex=payload.force_reindex,
+                compute_embeddings=payload.compute_embeddings,
+                source_id=payload.source_id,
+            )
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/index/progress")
     def get_index_progress() -> dict[str, Any]:

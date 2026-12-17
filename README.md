@@ -25,6 +25,20 @@ NoteLens adalah aplikasi desktop web lokal yang berjalan 100% offline untuk menc
    ```
 2. Buka `http://127.0.0.1:8765` di browser.
 
+## Mengindeks satu file
+
+Di **Beranda / Indexing**, klik **Pilih File...** atau tempel lokasi lengkap dokumen.
+Isi tag mata kuliah bila perlu, lalu klik **Tambah & Indeks**. NoteLens hanya memproses
+file tersebut. Di tab **Search**, pilih nama file di filter **Semua Sumber** untuk
+membatasi pencarian ke dokumen itu. **Indeks Perubahan** dan **Indeks Ulang Penuh**
+tetap berlaku untuk semua sumber terdaftar.
+
+Lewat PowerShell, jalankan dari folder proyek
+
+```powershell
+.venv\Scripts\python.exe notelens.py index "D:\Kuliah\Bab 1.pdf"
+```
+
 ## Persiapan Offline & Model
 - **Embedding offline**: jalankan `scripts\prepare_models.py` saat masih terhubung internet agar bobot model embedding tersimpan di `models/embeddings/`.
 - **Backend LLM lokal** (opsional untuk Mode AI): jalankan Ollama (`http://127.0.0.1:11434/v1`), `llama.cpp` server / `llamafile` (`http://127.0.0.1:8080/v1`), atau LM Studio (`http://127.0.0.1:1234/v1`), lalu pilih di menu **Pengaturan**.
