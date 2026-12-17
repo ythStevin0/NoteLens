@@ -13,7 +13,6 @@ from app.config import (
     DEFAULT_CONFIG_PATH,
     load_config,
     save_config,
-    to_portable_path,
 )
 from app.extractors.ocr import get_ocr_status
 from app.generation.llm_client import LocalLLMClient
@@ -48,7 +47,7 @@ class AppRuntime:
         self._reranker: CrossEncoderReranker | None = None
         self._llm_client: LocalLLMClient | None = None
 
-        self._sync_config_folders_to_store()
+        self._sync_config_sources_to_store()
 
         self.indexing_state: dict[str, Any] = {
             "status": "idle",
@@ -63,9 +62,10 @@ class AppRuntime:
         }
         self._index_thread: threading.Thread | None = None
 
-    def _sync_config_folders_to_store(self) -> None:
-        """Register folders listed in config.yaml if they exist on disk."""
+    def _sync_config_sources_to_store(self) -> None:
+        """Restore sources without expanding a file into a replacement directory."""
         for entry in self.config.get("folders", []) or []:
+            is_file = isinstance(entry, dict) and entry.get("kind") == "file"
             if isinstance(entry, dict):
                 raw_path = entry.get("path", "")
                 tag = entry.get("tag_matkul", "")
@@ -77,11 +77,12 @@ class AppRuntime:
             candidate = Path(raw_path)
             if not candidate.is_absolute():
                 candidate = (self.app_root / candidate).resolve()
-            if candidate.exists() and candidate.is_dir():
-                try:
-                    self.store.register_source(candidate, tag_matkul=tag)
-                except Exception:
-                    pass
+            if (is_file and not candidate.is_file()) or (not is_file and not candidate.is_dir()):
+                continue
+            try:
+                self.store.register_source(candidate, tag_matkul=tag)
+            except Exception:
+                pass
 
     def get_embedder(self, create_if_missing: bool = True) -> EmbeddingEngine | None:
         emb_cfg = self.config.get("embedding", {})
@@ -163,18 +164,19 @@ class AppRuntime:
                 self._reranker.unload()
             self._llm_client = None
 
-    def add_folder(self, folder_path: str, tag_matkul: str = "") -> dict[str, Any]:
-        src = self.store.register_source(folder_path, tag_matkul=tag_matkul)
-        portable = to_portable_path(src["root_path"], self.app_root)
+    def add_source(self, path: str, tag_matkul: str = "") -> dict[str, Any]:
+        src = self.store.register_source(path, tag_matkul=tag_matkul)
+        portable = src["portable_path"]
         folders = list(self.config.get("folders", []) or [])
-        updated = False
+        entry = {"path": portable, "tag_matkul": tag_matkul}
+        if src["kind"] == "file":
+            entry["kind"] = "file"
         for item in folders:
             if isinstance(item, dict) and item.get("path") == portable:
-                item["tag_matkul"] = tag_matkul
-                updated = True
+                item.update(entry)
                 break
-        if not updated:
-            folders.append({"path": portable, "tag_matkul": tag_matkul})
+        else:
+            folders.append(entry)
         self.config["folders"] = folders
         save_config(self.config, self.config_path)
 
@@ -182,12 +184,11 @@ class AppRuntime:
         new_index_dir = resolve_index_dir(self.config, self.app_root)
         if new_index_dir != self.index_dir:
             self._switch_index_dir(new_index_dir)
-            src = self.store.register_source(folder_path, tag_matkul=tag_matkul)
+            src = self.store.register_source(path, tag_matkul=tag_matkul)
         return src
 
-    def remove_folder(self, source_id: int) -> bool:
-        sources = {s["id"]: s for s in self.store.list_sources()}
-        removed_src = sources.get(source_id)
+    def remove_source(self, source_id: int) -> bool:
+        removed_src = next(iter(self.store.list_sources(detect=False, source_id=source_id)), None)
         ok = self.store.remove_source(source_id)
         if ok and removed_src:
             self.vector_cache.invalidate()
@@ -209,7 +210,7 @@ class AppRuntime:
             self.index_dir = new_dir
             self.store = IndexStore(self.index_dir, app_root=self.app_root)
             self.vector_cache.invalidate()
-            self._sync_config_folders_to_store()
+            self._sync_config_sources_to_store()
 
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
@@ -235,12 +236,14 @@ class AppRuntime:
         self,
         force_reindex: bool = False,
         compute_embeddings: bool = True,
+        source_id: int | None = None,
     ) -> dict[str, Any]:
         with self._lock:
             if self.indexing_state.get("status") == "running":
-                return dict(self.indexing_state)
+                raise RuntimeError("Pengindeksan masih berjalan. Tunggu sampai selesai lalu coba lagi.")
             self.indexing_state = {
                 "status": "running",
+                "source_id": source_id,
                 "processed": 0,
                 "total": 0,
                 "percent": 0.0,
@@ -265,6 +268,7 @@ class AppRuntime:
                     force_reindex=force_reindex,
                     compute_embeddings=compute_embeddings,
                     progress_cb=_on_progress,
+                    source_id=source_id,
                 )
                 self.vector_cache.invalidate()
                 with self._lock:

@@ -8,15 +8,17 @@
       navStudy: "Belajar",
       navSettings: "Pengaturan",
       homeHeading: "Manajemen Materi & Indeks",
-      homeSubheading: "Tambahkan folder materi kuliah lokal atau flashdisk untuk pencarian cepat dan AI bersitasi.",
+      homeSubheading: "Tambahkan file atau folder dari komputer atau flashdisk untuk pencarian dan tanya jawab.",
       searchOnly: "Search-only",
       aiActive: "AI Aktif",
       activateAiBtn: "Aktifkan AI",
       deactivateAiBtn: "Matikan AI",
-      foldersTitle: "Folder Materi Kuliah",
-      foldersHint: "Semua jalur disimpan relatif agar portabel di flashdisk.",
+      foldersTitle: "Materi Kuliah",
+      foldersHint: "Pilih satu file untuk mengindeksnya saja, atau pilih folder untuk menambahkan seluruh isinya.",
+      browseFileBtn: "Pilih File...",
+      browsePending: "Menunggu pilihan di jendela NoteLens. Jika tidak terlihat, tekan Alt + Tab.",
       browseBtn: "Pilih Folder...",
-      addFolderBtn: "Tambah Folder",
+      addFolderBtn: "Tambah & Indeks",
       indexStatusTitle: "Status & Proses Indexing",
       statDocs: "Dokumen",
       statPages: "Halaman/Slide",
@@ -66,15 +68,17 @@
       navStudy: "Study",
       navSettings: "Settings",
       homeHeading: "Materials & Index Workspace",
-      homeSubheading: "Add local or USB lecture folders for fast hybrid search and cited local AI assistance.",
+      homeSubheading: "Add files or folders from your computer or USB drive for search and Q&A.",
       searchOnly: "Search-only",
       aiActive: "AI Active",
       activateAiBtn: "Enable AI",
       deactivateAiBtn: "Turn Off AI",
-      foldersTitle: "Lecture Material Folders",
-      foldersHint: "Paths are stored relatively for USB flash drive portability.",
+      foldersTitle: "Lecture Materials",
+      foldersHint: "Choose one file to index it alone, or choose a folder to add all its contents.",
+      browseFileBtn: "Browse File...",
+      browsePending: "Waiting for your selection in NoteLens. If the dialog is hidden, press Alt + Tab.",
       browseBtn: "Browse Folder...",
-      addFolderBtn: "Add Folder",
+      addFolderBtn: "Add & Index",
       indexStatusTitle: "Index Status & Progress",
       statDocs: "Documents",
       statPages: "Pages/Slides",
@@ -267,14 +271,15 @@
     applyI18n();
   }
 
-  async function refreshFolders() {
-    const { folders } = await api("/api/folders");
+  async function refreshFolders(detect = true) {
+    const { folders } = await api(detect ? "/api/folders" : "/api/folders?detect=false");
     const list = $("folderList");
     const filterSel = $("filterSource");
-    filterSel.innerHTML = `<option value="">Semua Folder</option>`;
+    const previous = filterSel.value;
+    filterSel.innerHTML = `<option value="">Semua Sumber</option>`;
 
     if (!folders.length) {
-      list.innerHTML = `<div class="empty-state compact"><div class="muted small">Belum ada folder materi ditambahkan.</div></div>`;
+      list.innerHTML = `<div class="empty-state compact"><div class="muted small">Belum ada file atau folder materi.</div></div>`;
       return;
     }
 
@@ -284,9 +289,9 @@
       <div class="folder-item">
         <div class="result-header">
           <div>
-            <div class="result-title">${esc(f.name)} ${f.tag_matkul ? `<span class="badge badge-secondary">${esc(f.tag_matkul)}</span>` : ""}</div>
+            <div class="result-title">${esc(f.name)} <span class="badge badge-secondary">${f.kind === "file" ? "File" : "Folder"}</span> ${f.tag_matkul ? `<span class="badge badge-secondary">${esc(f.tag_matkul)}</span>` : ""}</div>
             <div class="muted small mono">${esc(f.resolved_path)}</div>
-            <div class="muted small tabular mt-6">Portabel: ${esc(f.portable_path)} · ${f.detected_count ?? 0} terdeteksi · ${f.ok_count || 0} file ok, ${f.error_count || 0} gagal, ${f.total_pages || 0} hal.</div>
+            <div class="muted small tabular mt-6">Portabel: ${esc(f.portable_path)} · ${f.detected_count == null ? "" : f.detected_count + " terdeteksi · "}${f.ok_count || 0} file ok, ${f.error_count || 0} gagal, ${f.total_pages || 0} hal.</div>
           </div>
           <button class="btn btn-xs btn-outline remove-folder-btn" data-id="${f.id}">Hapus</button>
         </div>
@@ -300,6 +305,7 @@
       opt.textContent = f.tag_matkul ? `${f.name} (${f.tag_matkul})` : f.name;
       filterSel.appendChild(opt);
     });
+    if (folders.some((f) => String(f.id) === previous)) filterSel.value = previous;
 
     list.querySelectorAll(".remove-folder-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -307,7 +313,7 @@
         await refreshFolders();
         await refreshDocuments();
         await refreshStatus();
-        showToast("Folder dihapus dari indeks.");
+        showToast("Sumber dihapus dari indeks.");
       });
     });
   }
@@ -388,9 +394,10 @@
         `${s.indexed_files || 0} baru/diubah, ${s.skipped_unchanged || 0} dilewati, ` +
         `${s.deleted_files || 0} dihapus, ${(s.failed_files || []).length} gagal.`;
       await refreshStatus();
-      await refreshFolders();
+      await refreshFolders(prog.source_id == null);
       await refreshDocuments();
-      showToast("Indexing selesai.", "success");
+      if (s.failed_files?.length) showToast(s.failed_files[0].error, "error");
+      else showToast("Indexing selesai.", "success");
     } else if (prog.status === "error") {
       clearInterval(state.pollTimer);
       state.pollTimer = null;
@@ -401,11 +408,12 @@
     }
   }
 
-  async function startIndexing(forceReindex) {
+  async function startIndexing(forceReindex, sourceId = null) {
     $("indexSummaryBanner").classList.add("hidden");
     await api("/api/index/start", {
       method: "POST",
       body: JSON.stringify({
+        source_id: sourceId,
         force_reindex: forceReindex,
         compute_embeddings: $("computeEmbeddingsCheck").checked
       })
@@ -1016,31 +1024,52 @@
       showToast("Mode AI aktif.", "success");
     });
 
-    $("browseFolderBtn").addEventListener("click", async () => {
-      const res = await api("/api/folders/browse", { method: "POST" });
-      if (res.path) $("folderPathInput").value = res.path;
-      else if (res.error) showToast(res.error, "error");
-    });
+    async function browseSource(endpoint) {
+      const status = $("browseStatus");
+      const controls = [$("browseFileBtn"), $("browseFolderBtn"), $("addFolderBtn")];
+      if ($("addFolderBtn").disabled) return;
+      controls.forEach(btn => { btn.disabled = true; });
+      status.textContent = (I18N[state.lang] || I18N.id).browsePending;
+      status.classList.remove("hidden");
+      try {
+        const res = await api(endpoint, { method: "POST" });
+        if (res.path) {
+          const input = $("folderPathInput");
+          input.value = res.path;
+          input.scrollLeft = input.scrollWidth;
+        } else if (res.error) showToast(res.error, "error");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        status.classList.add("hidden");
+        controls.forEach(btn => { btn.disabled = false; });
+      }
+    }
+    $("browseFileBtn").addEventListener("click", () => browseSource("/api/files/browse"));
+    $("browseFolderBtn").addEventListener("click", () => browseSource("/api/folders/browse"));
 
     $("addFolderBtn").addEventListener("click", async () => {
-      const p = $("folderPathInput").value.trim();
-      if (!p) return;
+      const p = $("folderPathInput").value.trim().replace(/^"(.+)"$/, "$1");
+      if (!p) return showToast("Pilih file atau folder terlebih dahulu.");
+      if (state.pollTimer) return showToast("Tunggu hingga pengindeksan selesai.");
+      $("addFolderBtn").disabled = true;
       try {
-        await api("/api/folders", {
+        const { folder: source } = await api("/api/folders", {
           method: "POST",
           body: JSON.stringify({ path: p, tag_matkul: $("folderTagInput").value.trim() })
         });
+        await startIndexing(false, source.kind === "file" ? source.id : null);
         $("folderPathInput").value = "";
         $("folderTagInput").value = "";
-        await refreshFolders();
-        await startIndexing(false);
       } catch (err) {
         showToast(err.message, "error");
+      } finally {
+        $("addFolderBtn").disabled = false;
       }
     });
 
-    $("indexIncBtn").addEventListener("click", () => startIndexing(false));
-    $("indexFullBtn").addEventListener("click", () => startIndexing(true));
+    $("indexIncBtn").addEventListener("click", () => startIndexing(false).catch(err => showToast(err.message, "error")));
+    $("indexFullBtn").addEventListener("click", () => startIndexing(true).catch(err => showToast(err.message, "error")));
     $("docStatusFilter").addEventListener("change", refreshDocuments);
 
     $("searchBtn").addEventListener("click", runSearch);

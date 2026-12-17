@@ -183,7 +183,6 @@ def search_vectors(
 ) -> list[SearchCandidate]:
     """Perform semantic cosine similarity search over stored chunk embeddings."""
     from app.index.fts import _fallback_highlight_snippet
-    from app.index.store import resolve_source_path
 
     if not query.strip():
         return []
@@ -259,7 +258,7 @@ def search_vectors(
             SELECT c.id, c.document_id, c.halaman, c.judul_bab, c.teks,
                    c.ocr_used, c.ocr_low_quality,
                    d.source_id, d.path_relatif, d.tipe, d.tag_matkul,
-                   s.root_path, s.portable_path
+                   s.root_path, s.portable_path, s.kind
             FROM chunks c
             JOIN documents d ON d.id = c.document_id
             JOIN sources s ON s.id = d.source_id
@@ -278,8 +277,7 @@ def search_vectors(
         if not row:
             continue
         sim = max(0.0, min(1.0, score_map[cid]))
-        root = resolve_source_path(row["root_path"], row["portable_path"], store.app_root)
-        abs_path = str((root / row["path_relatif"]).resolve())
+        abs_path = store.document_path(row)
         candidates.append(
             SearchCandidate(
                 chunk_id=cid,

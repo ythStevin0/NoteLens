@@ -36,8 +36,7 @@ def cmd_index(args: argparse.Namespace) -> None:
     index_dir = resolve_index_dir(cfg, APP_ROOT)
     store = IndexStore(index_dir, app_root=APP_ROOT)
     try:
-        for folder in args.folders:
-            store.register_source(Path(folder), tag_matkul=args.tag or "")
+        sources = [store.register_source(Path(path), tag_matkul=args.tag or "") for path in args.folders]
 
         embedder = None
         if not args.no_embeddings:
@@ -48,27 +47,37 @@ def cmd_index(args: argparse.Namespace) -> None:
                 app_root=APP_ROOT,
             )
 
-        summary = store.index_all(
-            config=cfg,
-            embedder=embedder,
-            force_reindex=args.force,
-            compute_embeddings=not args.no_embeddings,
-        )
-        print("Indexing selesai:")
-        print(
-            f"  Total file: {summary['total_files']} | "
-            f"Baru/diubah: {summary['indexed_files']} | "
-            f"Dilewati: {summary['skipped_unchanged']} | "
-            f"Dihapus: {summary['deleted_files']} | "
-            f"Gagal: {len(summary['failed_files'])} | "
-            f"Kecepatan: {summary['pages_per_minute']} hal/menit"
-        )
-        if summary["failed_files"]:
-            print("File gagal:")
-            for item in summary["failed_files"]:
-                print(f"  - {item['file']}: {item['error']}")
+        if any(src["kind"] == "file" for src in sources):
+            source_ids = list(dict.fromkeys(src["id"] for src in sources))
+        else:
+            source_ids = [None]
+        for source_id in source_ids:
+            summary = store.index_all(
+                config=cfg,
+                embedder=embedder,
+                force_reindex=args.force,
+                compute_embeddings=not args.no_embeddings,
+                source_id=source_id,
+            )
+            _print_index_summary(summary)
     finally:
         store.close()
+
+
+def _print_index_summary(summary: dict) -> None:
+    print("Indexing selesai:")
+    print(
+        f"  Total file: {summary['total_files']} | "
+        f"Baru/diubah: {summary['indexed_files']} | "
+        f"Dilewati: {summary['skipped_unchanged']} | "
+        f"Dihapus: {summary['deleted_files']} | "
+        f"Gagal: {len(summary['failed_files'])} | "
+        f"Kecepatan: {summary['pages_per_minute']} hal/menit"
+    )
+    if summary["failed_files"]:
+        print("File gagal:")
+        for item in summary["failed_files"]:
+            print(f"  - {item['file']}: {item['error']}")
 
 
 def cmd_search(args: argparse.Namespace) -> None:
@@ -122,8 +131,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--open-browser", action="store_true")
     p_serve.set_defaults(func=cmd_serve)
 
-    p_index = sub.add_parser("index", help="Indeks folder materi kuliah lewat CLI")
-    p_index.add_argument("folders", nargs="+", help="Folder materi")
+    p_index = sub.add_parser("index", help="Indeks file atau folder materi kuliah lewat CLI")
+    p_index.add_argument("folders", nargs="+", metavar="path", help="File atau folder materi")
     p_index.add_argument("--tag", default="", help="Tag mata kuliah")
     p_index.add_argument("--force", action="store_true", help="Indeks ulang semua file")
     p_index.add_argument("--no-embeddings", action="store_true", help="Hanya indeks keyword FTS5")

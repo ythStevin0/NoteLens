@@ -15,7 +15,7 @@ from typing import Any, Callable
 from app.chunking.chunker import chunk_pages
 from app.config import APP_ROOT, resolve_app_path, to_portable_path
 from app.extractors import extract_document
-from app.extractors.base import compute_file_sha256, discover_supported_files, normalize_rel_path
+from app.extractors.base import classify_file_type, compute_file_sha256, discover_supported_files, normalize_rel_path
 from app.index.vectors import EmbeddingEngine, serialize_vector
 
 SCHEMA_SQL = """
@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS sources (
     name TEXT NOT NULL,
     root_path TEXT NOT NULL,
     portable_path TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL DEFAULT 'folder',
     tag_matkul TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
@@ -134,7 +135,10 @@ def resolve_index_dir(config: dict[str, Any], app_root: Path | None = None) -> P
     root = app_root or APP_ROOT
     storage = config.get("storage", {})
     colocate = bool(storage.get("colocate_with_first_folder", False))
-    folders = config.get("folders", []) or []
+    folders = [
+        entry for entry in config.get("folders", []) or []
+        if not isinstance(entry, dict) or entry.get("kind") != "file"
+    ]
     if colocate and folders:
         first = folders[0]
         raw_path = first.get("path") if isinstance(first, dict) else str(first)
@@ -146,7 +150,7 @@ def resolve_index_dir(config: dict[str, Any], app_root: Path | None = None) -> P
 
 
 def resolve_source_path(root_path: str, portable_path: str, app_root: Path | None = None) -> Path:
-    """Resolve a registered source folder path across portable drive-letter changes."""
+    """Resolve a registered source path across portable drive-letter changes."""
     root = app_root or APP_ROOT
     if portable_path:
         candidate = resolve_app_path(portable_path, root)
@@ -218,6 +222,8 @@ class IndexStore:
             try:
                 with conn:
                     conn.executescript(SCHEMA_SQL)
+                    if "kind" not in {col["name"] for col in conn.execute("PRAGMA table_info(sources)")}:
+                        conn.execute("ALTER TABLE sources ADD COLUMN kind TEXT NOT NULL DEFAULT 'folder'")
             finally:
                 conn.close()
 
@@ -226,12 +232,20 @@ class IndexStore:
             handler.close()
             self._logger.removeHandler(handler)
 
-    # ---- Source folder management ----
+    # ---- Material sources ----
 
-    def register_source(self, folder_path: str | Path, tag_matkul: str = "") -> dict[str, Any]:
-        resolved = Path(folder_path).resolve()
-        if not resolved.exists() or not resolved.is_dir():
-            raise ValueError(f"Folder tidak ditemukan: {folder_path}")
+    def register_source(self, source_path: str | Path, tag_matkul: str = "") -> dict[str, Any]:
+        if not str(source_path).strip():
+            raise ValueError("Pilih file atau folder materi.")
+        resolved = Path(source_path).resolve()
+        if resolved.is_file():
+            if not classify_file_type(resolved):
+                raise ValueError(f"Format file tidak didukung: {resolved.name}")
+            kind = "file"
+        elif resolved.is_dir():
+            kind = "folder"
+        else:
+            raise ValueError(f"File atau folder tidak ditemukan: {source_path}")
 
         portable = to_portable_path(resolved, self.app_root)
         name = resolved.name or str(resolved)
@@ -246,6 +260,8 @@ class IndexStore:
                         (portable, str(resolved)),
                     ).fetchone()
                     if existing:
+                        if existing["kind"] != kind:
+                            raise ValueError("Jenis sumber berubah. Hapus sumber lama dari indeks terlebih dahulu.")
                         conn.execute(
                             "UPDATE sources SET name = ?, root_path = ?, portable_path = ?, tag_matkul = ? WHERE id = ?",
                             (name, str(resolved), portable, tag_matkul, existing["id"]),
@@ -253,8 +269,8 @@ class IndexStore:
                         source_id = existing["id"]
                     else:
                         cur = conn.execute(
-                            "INSERT INTO sources (name, root_path, portable_path, tag_matkul, created_at) VALUES (?, ?, ?, ?, ?)",
-                            (name, str(resolved), portable, tag_matkul, now),
+                            "INSERT INTO sources (name, root_path, portable_path, kind, tag_matkul, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                            (name, str(resolved), portable, kind, tag_matkul, now),
                         )
                         source_id = int(cur.lastrowid)
                 row = conn.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
@@ -272,7 +288,7 @@ class IndexStore:
             finally:
                 conn.close()
 
-    def list_sources(self) -> list[dict[str, Any]]:
+    def list_sources(self, *, detect: bool = True, source_id: int | None = None) -> list[dict[str, Any]]:
         conn = self.connect()
         try:
             rows = conn.execute(
@@ -284,22 +300,31 @@ class IndexStore:
                        COALESCE(SUM(d.jumlah_halaman), 0) AS total_pages
                 FROM sources s
                 LEFT JOIN documents d ON d.source_id = s.id
+                WHERE (:source_id IS NULL OR s.id = :source_id)
                 GROUP BY s.id
                 ORDER BY s.id ASC
-                """
+                """,
+                {"source_id": source_id},
             ).fetchall()
             result: list[dict[str, Any]] = []
             for row in rows:
                 item = dict(row)
                 resolved = resolve_source_path(item["root_path"], item["portable_path"], self.app_root)
                 item["resolved_path"] = str(resolved)
-                item["detected_count"] = (
-                    len(discover_supported_files(resolved)) if resolved.exists() else 0
-                )
+                if item["kind"] == "file":
+                    item["detected_count"] = int(resolved.is_file())
+                elif detect:
+                    item["detected_count"] = len(discover_supported_files(resolved))
                 result.append(item)
             return result
         finally:
             conn.close()
+
+    def document_path(self, row: sqlite3.Row) -> str:
+        root = resolve_source_path(row["root_path"], row["portable_path"], self.app_root)
+        if row["kind"] == "file":
+            return str(root)
+        return str((root / row["path_relatif"]).resolve())
 
     # ---- Status & Logs ----
 
@@ -341,7 +366,7 @@ class IndexStore:
         conn = self.connect()
         try:
             sql = """
-                SELECT d.*, s.name AS source_name, s.root_path, s.portable_path,
+                SELECT d.*, s.name AS source_name, s.root_path, s.portable_path, s.kind,
                        (SELECT COUNT(*) FROM chunks c WHERE c.document_id = d.id) AS chunk_count
                 FROM documents d
                 JOIN sources s ON s.id = d.source_id
@@ -355,8 +380,7 @@ class IndexStore:
             out: list[dict[str, Any]] = []
             for row in rows:
                 item = dict(row)
-                root = resolve_source_path(item["root_path"], item["portable_path"], self.app_root)
-                item["abs_path"] = str((root / item["path_relatif"]).resolve())
+                item["abs_path"] = self.document_path(row)
                 item["ocr_low_quality_pages"] = json.loads(item["ocr_low_quality_pages"] or "[]")
                 out.append(item)
             return out
@@ -371,7 +395,7 @@ class IndexStore:
         try:
             doc = conn.execute(
                 """
-                SELECT d.*, s.name AS source_name, s.root_path, s.portable_path
+                SELECT d.*, s.name AS source_name, s.root_path, s.portable_path, s.kind
                 FROM documents d
                 JOIN sources s ON s.id = d.source_id
                 WHERE d.id = ?
@@ -389,9 +413,8 @@ class IndexStore:
                 """,
                 (document_id,),
             ).fetchall()
-            root = resolve_source_path(doc["root_path"], doc["portable_path"], self.app_root)
             item = dict(doc)
-            item["abs_path"] = str((root / doc["path_relatif"]).resolve())
+            item["abs_path"] = self.document_path(doc)
             item["chunks"] = [dict(c) for c in chunks]
             return item
         finally:
@@ -403,7 +426,7 @@ class IndexStore:
             row = conn.execute(
                 """
                 SELECT c.*, d.path_relatif, d.tipe, d.tag_matkul, d.source_id,
-                       s.root_path, s.portable_path, s.name AS source_name
+                       s.root_path, s.portable_path, s.kind, s.name AS source_name
                 FROM chunks c
                 JOIN documents d ON d.id = c.document_id
                 JOIN sources s ON s.id = d.source_id
@@ -414,8 +437,7 @@ class IndexStore:
             if not row:
                 return None
             item = dict(row)
-            root = resolve_source_path(item["root_path"], item["portable_path"], self.app_root)
-            item["abs_path"] = str((root / item["path_relatif"]).resolve())
+            item["abs_path"] = self.document_path(row)
             return item
         finally:
             conn.close()
@@ -459,7 +481,7 @@ class IndexStore:
                 SELECT b.id, b.chunk_id, b.catatan, b.waktu,
                        c.document_id, c.halaman, c.judul_bab, c.teks,
                        d.path_relatif, d.tipe, d.tag_matkul,
-                       s.root_path, s.portable_path
+                       s.root_path, s.portable_path, s.kind
                 FROM bookmarks b
                 JOIN chunks c ON c.id = b.chunk_id
                 JOIN documents d ON d.id = c.document_id
@@ -470,8 +492,7 @@ class IndexStore:
             out: list[dict[str, Any]] = []
             for row in rows:
                 item = dict(row)
-                root = resolve_source_path(item["root_path"], item["portable_path"], self.app_root)
-                item["abs_path"] = str((root / item["path_relatif"]).resolve())
+                item["abs_path"] = self.document_path(row)
                 out.append(item)
             return out
         finally:
@@ -578,15 +599,24 @@ class IndexStore:
         force_reindex: bool = False,
         compute_embeddings: bool = True,
         progress_cb: Callable[[dict[str, Any]], None] | None = None,
+        source_id: int | None = None,
     ) -> dict[str, Any]:
-        """Scan all registered sources incrementally and update SQLite + embeddings atomically."""
-        sources = self.list_sources()
+        """Limit both discovery and deletion to the requested source when specified."""
+        sources = self.list_sources(detect=False, source_id=source_id)
+        if source_id is not None and not sources:
+            raise ValueError("Sumber materi tidak ditemukan.")
         start_ts = time.perf_counter()
 
         discovered_entries: list[tuple[dict[str, Any], Path, str]] = []
         for src in sources:
             src_root = Path(src["resolved_path"])
-            if not src_root.exists():
+            if src["kind"] == "file":
+                if src_root.is_file():
+                    discovered_entries.append((src, src_root, src_root.name))
+                elif source_id is not None:
+                    raise ValueError(f"File tidak ditemukan: {src_root}")
+                continue
+            if not src_root.is_dir():
                 self._logger.warning("Source folder missing: %s", src_root)
                 continue
             for file_path in discover_supported_files(src_root):
@@ -658,7 +688,7 @@ class IndexStore:
                 conn = self.connect()
                 try:
                     existing_doc = conn.execute(
-                        "SELECT id, hash, mtime, status_indexing, jumlah_halaman FROM documents WHERE source_id = ? AND path_relatif = ?",
+                        "SELECT id, hash, mtime, tag_matkul, status_indexing, jumlah_halaman FROM documents WHERE source_id = ? AND path_relatif = ?",
                         (src_id, rel_path),
                     ).fetchone()
                 finally:
@@ -671,7 +701,7 @@ class IndexStore:
                     and existing_doc["hash"] == file_hash
                 ):
                     # Update mtime/tag if changed without content change
-                    if abs(float(existing_doc["mtime"]) - mtime) > 1e-3:
+                    if abs(float(existing_doc["mtime"]) - mtime) > 1e-3 or existing_doc["tag_matkul"] != tag_matkul:
                         with self._lock:
                             conn = self.connect()
                             try:
@@ -840,7 +870,9 @@ class IndexStore:
         # Step 2: Backfill or refresh embeddings if model changed or chunks are missing vectors
         backfilled = 0
         if compute_embeddings and embedder is not None:
-            backfilled = self.sync_missing_or_stale_embeddings(embedder, batch_size=batch_size)
+            backfilled = self.sync_missing_or_stale_embeddings(
+                embedder, batch_size=batch_size, source_id=source_id
+            )
 
         elapsed = time.perf_counter() - start_ts
         pages_per_min = (total_pages_processed / elapsed * 60.0) if elapsed > 0 and total_pages_processed else 0.0
@@ -876,6 +908,7 @@ class IndexStore:
         self,
         embedder: EmbeddingEngine,
         batch_size: int = 32,
+        source_id: int | None = None,
     ) -> int:
         """Compute embeddings for any chunks missing vectors or generated with another model."""
         conn = self.connect()
@@ -884,11 +917,13 @@ class IndexStore:
                 """
                 SELECT c.id, c.teks
                 FROM chunks c
+                JOIN documents d ON d.id = c.document_id
                 LEFT JOIN embeddings e ON e.chunk_id = c.id
-                WHERE e.chunk_id IS NULL OR e.model_id != ?
+                WHERE (e.chunk_id IS NULL OR e.model_id != :model_id)
+                  AND (:source_id IS NULL OR d.source_id = :source_id)
                 ORDER BY c.id ASC
                 """,
-                (embedder.model_id,),
+                {"model_id": embedder.model_id, "source_id": source_id},
             ).fetchall()
         finally:
             conn.close()

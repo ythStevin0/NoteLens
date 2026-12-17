@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app.api.main import create_app
+from app.api.main import _ensure_path_within_sources, create_app
 from app.generation.verify import verify_answer_claims_lexical
 from app.study.flashcards import flashcards_to_anki_csv
 
@@ -34,6 +36,46 @@ def _setup_app(tmp_path: Path):
     )
     app = create_app(config_path=cfg_path, app_root=tmp_path)
     return app, materi
+
+
+def test_single_file_source_lifecycle(tmp_path: Path) -> None:
+    app, materi = _setup_app(tmp_path)
+    selected = materi / "jaringan.md"
+    sibling = materi / "lain.txt"
+    sibling.write_text("Materi lain.")
+    unsupported = materi / "data.zip"
+    unsupported.touch()
+    with TestClient(app) as client:
+        for invalid in (unsupported, materi / "missing.pdf", ""):
+            assert client.post("/api/folders", json={"path": str(invalid)}).status_code == 400
+        payload = {"path": str(selected), "tag_matkul": "JARKOM"}
+        src = client.post("/api/folders", json=payload).json()["folder"]
+        assert src["kind"] == "file"
+        assert src["portable_path"] == "materi/jaringan.md"
+        assert client.get("/api/folders").json()["folders"][0]["detected_count"] == 1
+        runtime = app.state.runtime
+        with pytest.raises(HTTPException) as exc:
+            _ensure_path_within_sources(runtime, sibling)
+        assert exc.value.status_code == 403
+        job = {"source_id": src["id"], "compute_embeddings": False}
+        assert client.post("/api/index/start", json=job).status_code == 200
+        runtime._index_thread.join(timeout=5)
+        assert client.get("/api/index/progress").json()["summary"]["total_files"] == 1
+        hit = client.post("/api/search", json={"query": "TCP", "strategy": "keyword"}).json()["results"][0]
+        assert hit["tag_matkul"] == "JARKOM"
+        assert client.get(f"/api/documents/{hit['document_id']}/file").content == selected.read_bytes()
+        client.post("/api/bookmarks", json={"chunk_id": hit["chunk_id"]})
+        assert client.get("/api/bookmarks").json()["bookmarks"][0]["abs_path"] == str(selected)
+        assert runtime.store.get_chunk_by_id(hit["chunk_id"])["abs_path"] == str(selected)
+
+    restored = create_app(config_path=tmp_path / "config.yaml", app_root=tmp_path)
+    with TestClient(restored) as client:
+        runtime = restored.state.runtime
+        assert runtime.store.index_all(runtime.config, force_reindex=True, compute_embeddings=False)["total_files"] == 1
+        assert client.delete(f"/api/folders/{src['id']}").status_code == 200
+        assert client.get("/api/documents").json()["documents"] == []
+        assert yaml.safe_load((tmp_path / "config.yaml").read_text())["folders"] == []
+        assert selected.exists() and sibling.exists()
 
 
 def test_academic_integrity_mode_gate_and_search(tmp_path: Path) -> None:

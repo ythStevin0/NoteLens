@@ -7,7 +7,7 @@ import re
 import sqlite3
 from typing import Any
 
-from app.index.store import IndexStore, resolve_source_path
+from app.index.store import IndexStore
 from app.models import SearchCandidate
 
 _START_MARK = "__NOTELENS_MARK_START__"
@@ -159,8 +159,7 @@ def search_bm25(
 
     candidates: list[SearchCandidate] = []
     for rank, row in enumerate(rows, start=1):
-        root = resolve_source_path(row["root_path"], row["portable_path"], store.app_root)
-        abs_path = str((root / row["path_relatif"]).resolve())
+        abs_path = store.document_path(row)
         raw_bm25 = float(row["bm25_score"])
         bm25_conf = _compute_bm25_confidence(
             raw_bm25,
@@ -228,7 +227,7 @@ def _run_fts_query(
         SELECT c.id, c.document_id, c.halaman, c.judul_bab, c.teks,
                c.ocr_used, c.ocr_low_quality,
                d.source_id, d.path_relatif, d.tipe, d.tag_matkul,
-               s.root_path, s.portable_path,
+               s.root_path, s.portable_path, s.kind,
                bm25(chunks_fts, 1.0, 1.5) AS bm25_score,
                snippet(chunks_fts, 0, '{_START_MARK}', '{_END_MARK}', '...', 28) AS snippet_text
         FROM chunks_fts
